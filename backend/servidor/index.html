@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Servidor Huenu Chile</title>
+  <style>
+    body { font-family: Georgia, "Times New Roman", serif; max-width: 640px; margin: 48px auto; padding: 0 16px; color: #222; }
+    h1 { color: #1B365D; margin-bottom: 4px; }
+    .estado { padding: 10px 14px; border-radius: 6px; background: #eef2f8; margin: 16px 0; }
+    table { border-collapse: collapse; width: 100%; font-size: 15px; }
+    th, td { border: 1px solid #c8ced8; padding: 6px 8px; text-align: left; }
+    th { background: #dce3ee; color: #1B365D; }
+    code { color: #1B365D; }
+  </style>
+</head>
+<body>
+  <h1>Servidor Huenu Chile</h1>
+  <p>Backend de la tienda: pedidos, cupones, correos, pedidos vencidos y pagos con Webpay Plus.</p>
+  <div class="estado" id="estado">Revisando estado…</div>
+  <table>
+    <tr><th>Ruta</th><th>Qué hace</th></tr>
+    <tr><td><code>POST /api/crear-pedido</code></td><td>Crea el pedido y reserva el stock</td></tr>
+    <tr><td><code>POST /api/validar-cupon</code></td><td>Revisa un cupón de descuento</td></tr>
+    <tr><td><code>POST /api/crear-pago</code></td><td>Inicia el pago con Webpay</td></tr>
+    <tr><td><code>/api/confirmar-pago</code></td><td>Retorno de Webpay: marca el pedido como pagado</td></tr>
+    <tr><td><code>GET /api/liberar-vencidos</code></td><td>Cancela pedidos vencidos (tarea programada)</td></tr>
+    <tr><td><code>GET /api/salud</code></td><td>Estado del servidor</td></tr>
+  </table>
+  <script>
+    fetch("/api/salud").then((r) => r.json()).then((s) => {
+      document.getElementById("estado").textContent =
+        (s.ok ? "✔ Funcionando" : "✘ Con problemas") +
+        " · Webpay: " + (s.webpay === "produccion" ? "producción" : "integración (pruebas)") +
+        " · Correos: " + (s.correo ? "activos" : "pendientes") +
+        " · Tarea de vencidos: " + (s.cron ? "activa" : "pendiente");
+    }).catch(() => { document.getElementById("estado").textContent = "✘ No responde"; });
+  </script>
+</body>
+</html>
