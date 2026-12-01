@@ -1,0 +1,3 @@
+{
+  "crons": [{ "path": "/api/liberar-vencidos", "schedule": "0 10 * * *" }]
+}

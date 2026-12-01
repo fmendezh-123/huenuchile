@@ -1,0 +1,6 @@
+{
+  "name": "huenu-scripts",
+  "private": true,
+  "description": "Scripts de administración de la base de datos (catálogo, datos de prueba, clave admin)",
+  "dependencies": { "firebase-admin": "12.7.0" }
+}

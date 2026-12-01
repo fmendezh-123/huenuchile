@@ -1,0 +1,8 @@
+# NUNCA subir la llave secreta de Firebase (la llave va solo en tu computador y en Vercel)
+*adminsdk*.json
+*firebase-adminsdk*
+.env
+.env.*
+node_modules/
+.vercel/
+.DS_Store

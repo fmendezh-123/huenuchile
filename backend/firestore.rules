@@ -1,0 +1,44 @@
+rules_version = '2';
+// Reglas Huenu Chile · versión 30/11 (pedidos por servidor en Vercel).
+// El servidor usa la llave de administrador, que NO pasa por estas reglas.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function logueado() { return request.auth != null; }
+    function esAdmin() {
+      return logueado() &&
+        get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.rol == "admin";
+    }
+
+    // Catálogo y configuración: todos ven, solo la admin cambia (precios, stock, fotos...).
+    match /productos/{id}     { allow read: if true; allow write: if esAdmin(); }
+    match /categorias/{id}    { allow read: if true; allow write: if esAdmin(); }
+    match /configuracion/{id} { allow read: if true; allow write: if esAdmin(); }
+
+    // Cupones: solo la admin los ve y edita (la tienda los revisa a través del servidor).
+    match /cupones/{codigo}   { allow read, write: if esAdmin(); }
+
+    // Usuarios: cada una ve y edita lo suyo, pero no puede hacerse admin.
+    match /usuarios/{uid} {
+      allow read: if (logueado() && request.auth.uid == uid) || esAdmin();
+      allow create: if logueado() && request.auth.uid == uid
+                    && request.resource.data.rol == "cliente";
+      allow update: if logueado() && request.auth.uid == uid
+                    && request.resource.data.rol == resource.data.rol;
+    }
+
+    // Pedidos: se crean SOLO desde el servidor (api/crear-pedido).
+    // La clienta ve los suyos; la admin ve todos y cambia el estado.
+    match /pedidos/{id} {
+      allow read: if (logueado() && resource.data.usuarioId == request.auth.uid) || esAdmin();
+      allow create, delete: if false;
+      allow update: if esAdmin();
+    }
+
+    // Newsletter: cualquiera se suscribe, solo la admin ve la lista.
+    match /suscriptores/{email} {
+      allow create: if request.resource.data.email == email;
+      allow read: if esAdmin();
+    }
+  }
+}

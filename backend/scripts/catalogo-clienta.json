@@ -1,0 +1,434 @@
+{
+  "categorias": {
+    "scrunchies": {
+      "nombre": "Scrunchies",
+      "orden": 1,
+      "activa": true
+    },
+    "rumbas": {
+      "nombre": "Rumbas",
+      "orden": 2,
+      "activa": true
+    },
+    "lazos": {
+      "nombre": "Lazos",
+      "orden": 3,
+      "activa": true
+    },
+    "monos": {
+      "nombre": "Moños",
+      "orden": 4,
+      "activa": true
+    },
+    "gorros-clinicos": {
+      "nombre": "Gorros clínicos",
+      "orden": 5,
+      "activa": true
+    },
+    "flores": {
+      "nombre": "Flores",
+      "orden": 6,
+      "activa": true
+    },
+    "otros": {
+      "nombre": "Otros",
+      "orden": 7,
+      "activa": true
+    },
+    "aros": {
+      "nombre": "Aros",
+      "orden": 8,
+      "activa": false
+    }
+  },
+  "productos": {
+    "scrunchie-normal-lycra": {
+      "nombre": "Scrunchie normal en lycra dupont",
+      "categoriaId": "scrunchies",
+      "precio": 2000,
+      "tela": "Lycra dupont",
+      "tamano": "Normal",
+      "detalle": null,
+      "fotos": [
+        "scrunchie-normal-lycra-1.jpeg"
+      ],
+      "activo": true
+    },
+    "scrunchie-normal-sofia-tachas": {
+      "nombre": "Scrunchie normal en Sofía con tachas",
+      "categoriaId": "scrunchies",
+      "precio": 2000,
+      "tela": "Sofía",
+      "tamano": "Normal",
+      "detalle": "Con tachas",
+      "fotos": [
+        "scrunchie-normal-sofia-tachas-1.jpeg"
+      ],
+      "activo": true
+    },
+    "scrunchie-normal-sofia-lisa": {
+      "nombre": "Scrunchie normal en Sofía lisa",
+      "categoriaId": "scrunchies",
+      "precio": 2000,
+      "tela": "Sofía",
+      "tamano": "Normal",
+      "detalle": "Lisa",
+      "fotos": [
+        "scrunchie-normal-sofia-lisa-1.jpeg"
+      ],
+      "activo": true
+    },
+    "scrunchie-normal-terciopelo": {
+      "nombre": "Scrunchie normal en terciopelo",
+      "categoriaId": "scrunchies",
+      "precio": 2000,
+      "tela": "Terciopelo",
+      "tamano": "Normal",
+      "detalle": null,
+      "fotos": [
+        "scrunchie-normal-terciopelo-1.jpeg"
+      ],
+      "activo": true
+    },
+    "scrunchie-personaje-sofia": {
+      "nombre": "Scrunchie de personaje en Sofía",
+      "categoriaId": "scrunchies",
+      "precio": 2500,
+      "tela": "Sofía",
+      "tamano": "Normal",
+      "detalle": "Personaje",
+      "fotos": [
+        "scrunchie-personaje-sofia-1.jpeg"
+      ],
+      "activo": true
+    },
+    "scrunchie-personaje-lycra": {
+      "nombre": "Scrunchie de personaje en lycra dupont",
+      "categoriaId": "scrunchies",
+      "precio": 2500,
+      "tela": "Lycra dupont",
+      "tamano": "Normal",
+      "detalle": "Personaje",
+      "fotos": [
+        "scrunchie-personaje-lycra-1.jpeg"
+      ],
+      "activo": true
+    },
+    "scrunchie-maxi-sofia": {
+      "nombre": "Scrunchie maxi en Sofía",
+      "categoriaId": "scrunchies",
+      "precio": 3000,
+      "tela": "Sofía",
+      "tamano": "Maxi",
+      "detalle": null,
+      "fotos": [
+        "scrunchie-maxi-sofia-1.jpeg"
+      ],
+      "activo": true
+    },
+    "scrunchie-maxi-terciopelo": {
+      "nombre": "Scrunchie maxi en terciopelo",
+      "categoriaId": "scrunchies",
+      "precio": 3000,
+      "tela": "Terciopelo",
+      "tamano": "Maxi",
+      "detalle": null,
+      "fotos": [
+        "scrunchie-maxi-terciopelo-1.jpeg"
+      ],
+      "activo": true
+    },
+    "scrunchie-maxi-lycra": {
+      "nombre": "Scrunchie maxi en lycra dupont",
+      "categoriaId": "scrunchies",
+      "precio": 3000,
+      "tela": "Lycra dupont",
+      "tamano": "Maxi",
+      "detalle": null,
+      "fotos": [
+        "scrunchie-maxi-lycra-1.jpeg"
+      ],
+      "activo": true
+    },
+    "scrunchie-maxi-personaje-bistrech": {
+      "nombre": "Scrunchie maxi de personaje en bi strech",
+      "categoriaId": "scrunchies",
+      "precio": 3000,
+      "tela": "Bi strech",
+      "tamano": "Maxi",
+      "detalle": "Personaje",
+      "fotos": [
+        "scrunchie-maxi-personaje-bistrech-1.jpeg"
+      ],
+      "activo": true
+    },
+    "scrunchie-normal-borde-lycra": {
+      "nombre": "Scrunchie normal con borde de color en lycra dupont",
+      "categoriaId": "scrunchies",
+      "precio": 3500,
+      "tela": "Lycra dupont",
+      "tamano": "Normal",
+      "detalle": "Con borde de color",
+      "fotos": [
+        "scrunchie-normal-borde-lycra-1.jpeg"
+      ],
+      "activo": true
+    },
+    "scrunchie-normal-lazo-lycra": {
+      "nombre": "Scrunchie normal con lazo en lycra dupont",
+      "categoriaId": "scrunchies",
+      "precio": 3000,
+      "tela": "Lycra dupont",
+      "tamano": "Normal",
+      "detalle": "Con lazo",
+      "fotos": [
+        "scrunchie-normal-lazo-lycra-1.jpeg"
+      ],
+      "activo": true
+    },
+    "rumba-simple-lycra": {
+      "nombre": "Rumba simple en lycra dupont",
+      "categoriaId": "rumbas",
+      "precio": 5000,
+      "tela": "Lycra dupont",
+      "tamano": null,
+      "detalle": "Simple",
+      "fotos": [
+        "rumba-simple-lycra-1.jpeg",
+        "rumba-simple-lycra-2.jpeg"
+      ],
+      "activo": true
+    },
+    "rumba-simple-sofia": {
+      "nombre": "Rumba simple en Sofía",
+      "categoriaId": "rumbas",
+      "precio": 5000,
+      "tela": "Sofía",
+      "tamano": null,
+      "detalle": "Simple",
+      "fotos": [
+        "rumba-simple-sofia-1.jpeg"
+      ],
+      "activo": true
+    },
+    "rumba-doble-terciopelo": {
+      "nombre": "Rumba doble en terciopelo",
+      "categoriaId": "rumbas",
+      "precio": 10000,
+      "tela": "Terciopelo",
+      "tamano": null,
+      "detalle": "Doble",
+      "fotos": [
+        "rumba-doble-terciopelo-1.jpeg"
+      ],
+      "activo": true
+    },
+    "lazo-mini-sofia": {
+      "nombre": "Lazo mini en Sofía con diseño",
+      "categoriaId": "lazos",
+      "precio": 3000,
+      "tela": "Sofía",
+      "tamano": "Mini",
+      "detalle": "Con diseño · traba francesa de 8 cm",
+      "fotos": [
+        "lazo-mini-sofia-1.jpeg",
+        "lazo-mini-sofia-2.jpeg"
+      ],
+      "activo": true
+    },
+    "lazo-mediano-scuba": {
+      "nombre": "Lazo mediano en scuba",
+      "categoriaId": "lazos",
+      "precio": 3000,
+      "tela": "Scuba",
+      "tamano": "Mediano",
+      "detalle": "Pinza de 6,5 cm",
+      "fotos": [
+        "lazo-mediano-scuba-1.jpeg",
+        "lazo-mediano-scuba-2.jpeg"
+      ],
+      "activo": true
+    },
+    "maxi-lazo-bistrech": {
+      "nombre": "Maxi lazo en bi strech",
+      "categoriaId": "lazos",
+      "precio": 4000,
+      "tela": "Bi strech",
+      "tamano": "Maxi",
+      "detalle": "Traba francesa de 10 cm",
+      "fotos": [
+        "maxi-lazo-bistrech-1.jpeg"
+      ],
+      "activo": true
+    },
+    "maxi-lazo-sofia": {
+      "nombre": "Maxi lazo en Sofía",
+      "categoriaId": "lazos",
+      "precio": 4000,
+      "tela": "Sofía",
+      "tamano": "Maxi",
+      "detalle": "Traba francesa de 10 cm",
+      "fotos": [
+        "maxi-lazo-sofia-1.jpeg",
+        "maxi-lazo-sofia-2.jpeg"
+      ],
+      "activo": true
+    },
+    "mono-vuelo-scuba": {
+      "nombre": "Moño con vuelo en scuba",
+      "categoriaId": "monos",
+      "precio": 5000,
+      "tela": "Scuba",
+      "tamano": null,
+      "detalle": "Con vuelo · traba francesa de 10 cm",
+      "fotos": [
+        "mono-vuelo-scuba-1.jpeg"
+      ],
+      "activo": true
+    },
+    "mono-vuelo-sofia": {
+      "nombre": "Moño con vuelo en Sofía",
+      "categoriaId": "monos",
+      "precio": 5000,
+      "tela": "Sofía",
+      "tamano": null,
+      "detalle": "Con vuelo · traba francesa de 10 cm",
+      "fotos": [
+        "mono-vuelo-sofia-1.jpeg"
+      ],
+      "activo": true
+    },
+    "mono-vuelo-lycra": {
+      "nombre": "Moño con vuelo en lycra dupont",
+      "categoriaId": "monos",
+      "precio": 5000,
+      "tela": "Lycra dupont",
+      "tamano": null,
+      "detalle": "Con vuelo · traba francesa de 10 cm",
+      "fotos": [
+        "mono-vuelo-lycra-1.jpeg"
+      ],
+      "activo": true
+    },
+    "mono-maxi-colet-bistrech": {
+      "nombre": "Moño maxi con colet en bi strech",
+      "categoriaId": "monos",
+      "precio": 2000,
+      "tela": "Bi strech",
+      "tamano": "Maxi",
+      "detalle": "Con colet",
+      "fotos": [
+        "mono-maxi-colet-bistrech-1.jpeg"
+      ],
+      "activo": true
+    },
+    "mono-traba-sofia": {
+      "nombre": "Moño con traba francesa en Sofía",
+      "categoriaId": "monos",
+      "precio": 2500,
+      "tela": "Sofía",
+      "tamano": null,
+      "detalle": "Traba francesa de 10 cm",
+      "fotos": [
+        "mono-traba-sofia-1.jpeg"
+      ],
+      "activo": true
+    },
+    "cofia-lycra-gatos": {
+      "nombre": "Gorro clínico (cofia) en lycra dupont, gatos",
+      "categoriaId": "gorros-clinicos",
+      "precio": 6000,
+      "tela": "Lycra dupont",
+      "tamano": null,
+      "detalle": "Estampado de gatos",
+      "fotos": [
+        "cofia-lycra-gatos-1.jpeg"
+      ],
+      "activo": true
+    },
+    "cofia-lycra-floral": {
+      "nombre": "Gorro clínico (cofia) en lycra dupont, floral",
+      "categoriaId": "gorros-clinicos",
+      "precio": 4000,
+      "tela": "Lycra dupont",
+      "tamano": null,
+      "detalle": "Estampado floral",
+      "fotos": [
+        "cofia-lycra-floral-1.jpeg"
+      ],
+      "activo": true
+    },
+    "gorro-amarra-hombre-bistrech": {
+      "nombre": "Gorro con amarra de hombre en bi strech",
+      "categoriaId": "gorros-clinicos",
+      "precio": 5000,
+      "tela": "Bi strech",
+      "tamano": null,
+      "detalle": "Con amarra",
+      "fotos": [
+        "gorro-amarra-hombre-bistrech-1.jpeg"
+      ],
+      "activo": true
+    },
+    "touca-turbante-lycra": {
+      "nombre": "Touca o turbante en lycra dupont",
+      "categoriaId": "gorros-clinicos",
+      "precio": 6000,
+      "tela": "Lycra dupont",
+      "tamano": null,
+      "detalle": null,
+      "fotos": [
+        "touca-turbante-lycra-1.jpeg"
+      ],
+      "activo": true
+    },
+    "pinche-flor-scuba": {
+      "nombre": "Pinche flor en scuba",
+      "categoriaId": "flores",
+      "precio": 6000,
+      "tela": "Scuba",
+      "tamano": null,
+      "detalle": "Traba francesa de 10 cm",
+      "fotos": [
+        "pinche-flor-scuba-1.jpeg"
+      ],
+      "activo": true
+    },
+    "pinche-flor": {
+      "nombre": "Pinche flor",
+      "categoriaId": "flores",
+      "precio": 3500,
+      "tela": null,
+      "tamano": null,
+      "detalle": null,
+      "fotos": [
+        "pinche-flor-1.jpeg"
+      ],
+      "activo": true
+    },
+    "maxi-aro-resina": {
+      "nombre": "Maxi aro de resina epóxica",
+      "categoriaId": "aros",
+      "precio": 10000,
+      "tela": null,
+      "tamano": "Maxi",
+      "detalle": "Base de acero quirúrgico",
+      "fotos": [
+        "maxi-aro-resina-1.jpeg"
+      ],
+      "activo": false
+    },
+    "bolsa-bistrech": {
+      "nombre": "Bolsa en bi strech",
+      "categoriaId": "otros",
+      "precio": 4000,
+      "tela": "Bi strech",
+      "tamano": null,
+      "detalle": null,
+      "fotos": [
+        "bolsa-bistrech-1.jpeg"
+      ],
+      "activo": true
+    }
+  }
+}

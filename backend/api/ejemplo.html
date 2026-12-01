@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Huenu · Ejemplo de uso de la API</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 16px; color: #333; }
+    h1 { color: #8a3a5c; } h2 { margin-top: 28px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+    .card { border: 1px solid #eee; border-radius: 10px; padding: 8px; }
+    .card img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; }
+    button { background: #8a3a5c; color: #fff; border: 0; border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+    input { padding: 6px; margin: 2px 0; width: 100%; max-width: 320px; display: block; }
+    #msg { padding: 8px; background: #f6eef2; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <h1>Huenu Chile · ejemplo de la API</h1>
+  <p>Abre esta página con un servidor local (por ejemplo <code>npx serve .</code>), no con doble clic.</p>
+
+  <label>Categoría: <select id="categoria"><option value="">Todas</option></select></label>
+  <div id="productos" class="grid"></div>
+
+  <h2>Carrito (<span id="contador">0</span>)</h2>
+  <ul id="carrito"></ul>
+  <p>Subtotal: $<span id="subtotal">0</span> · Descuento: $<span id="descuento">0</span> · <b>Total: $<span id="total">0</span></b></p>
+
+  <h2>Datos de envío</h2>
+  <form id="checkout">
+    <input name="nombre" placeholder="Nombre" required>
+    <input name="rut" placeholder="RUT (11.111.111-1)" required>
+    <input name="email" placeholder="Correo" type="email" required>
+    <input name="telefono" placeholder="Teléfono" required>
+    <label>Entrega: <select name="entrega" id="entrega"></select></label>
+    <div id="direccion">
+      <input name="calle" placeholder="Calle">
+      <input name="numero" placeholder="Número">
+      <input name="comuna" placeholder="Comuna">
+      <input name="region" placeholder="Región">
+    </div>
+    <input name="cupon" id="cupon" placeholder="Cupón (ej. HUENU10)">
+    <button type="button" id="aplicar">Aplicar cupón</button> <span id="msgCupon"></span>
+    <label>Pago: <select name="pago"><option value="transferencia">Transferencia</option><option value="webpay">Webpay</option></select></label>
+    <label style="display:block;margin:8px 0"><input type="checkbox" name="acepta" style="width:auto;display:inline">
+      Acepto el uso de mis datos personales para procesar mi compra</label>
+    <button id="comprar" disabled>Comprar</button>
+  </form>
+  <p id="msg"></p>
+
+  <script type="module">
+    import * as api from "./huenu-api.cdn.js";
+    // Dirección del servidor en Vercel (cambiarla por la real después de publicarlo)
+    api.configurarServidor("https://huenu-servidor.vercel.app");
+
+    const $ = (id) => document.getElementById(id);
+    const pesos = (n) => n.toLocaleString("es-CL");
+
+    // Categorías en el selector
+    for (const c of await api.obtenerCategorias())
+      $("categoria").insertAdjacentHTML("beforeend", `<option value="${c.id}">${c.nombre}</option>`);
+    $("categoria").onchange = () => mostrarProductos($("categoria").value);
+
+    async function mostrarProductos(categoriaId) {
+      const productos = await api.obtenerProductos({ categoriaId: categoriaId || undefined });
+      $("productos").innerHTML = "";
+      for (const p of productos) {
+        const div = document.createElement("div");
+        div.className = "card";
+        div.innerHTML = `<img src="${p.imagenes[0] || ""}" alt=""><b>${p.nombre}</b><br>$${pesos(p.precio)}<br>`;
+        const btn = document.createElement("button");
+        btn.textContent = p.agotado ? "Agotado" : "Agregar";
+        btn.disabled = p.agotado;
+        // Si el producto tiene colores, aquí el front debe mostrar un selector; el ejemplo usa el primero.
+        btn.onclick = () => api.carrito.agregar(p, p.controlaStock ? p.colores[0].id : null, 1);
+        div.append(btn);
+        $("productos").append(div);
+      }
+    }
+
+    function mostrarCarrito() {
+      $("carrito").innerHTML = api.carrito.obtener()
+        .map((i) => `<li>${i.cantidad} × ${i.nombre}${i.color ? " (" + i.color + ")" : ""} · $${pesos(i.precio * i.cantidad)}</li>`).join("");
+      $("contador").textContent = api.carrito.cantidadTotal();
+      const t = api.calcularTotal(api.carrito.obtener(), cuponOk?.porcentaje || 0);
+      $("subtotal").textContent = pesos(t.subtotal);
+      $("descuento").textContent = pesos(t.descuento);
+      $("total").textContent = pesos(t.total);
+    }
+
+    // Entrega: retiro oculta la dirección; Blue Express / Starken la exigen
+    for (const m of api.METODOS_ENTREGA) $("entrega").insertAdjacentHTML("beforeend", `<option value="${m.id}">${m.nombre}</option>`);
+    const pideDireccion = () => api.METODOS_ENTREGA.find((m) => m.id === $("entrega").value).pideDireccion;
+    $("entrega").onchange = () => {
+      $("direccion").hidden = !pideDireccion();
+      $("direccion").querySelectorAll("input").forEach((i) => (i.required = pideDireccion()));
+    };
+    $("entrega").onchange();
+
+    // Casilla de datos personales: sin marcarla, el botón no funciona
+    const casilla = $("checkout").elements.acepta;
+    casilla.onchange = () => ($("comprar").disabled = !casilla.checked);
+
+    // Cupón
+    let cuponOk = null;
+    $("aplicar").onclick = async () => {
+      try { cuponOk = await api.validarCupon($("cupon").value); $("msgCupon").textContent = `✓ ${cuponOk.porcentaje}% de descuento`; }
+      catch (err) { cuponOk = null; $("msgCupon").textContent = err.message; }
+      mostrarCarrito();
+    };
+    api.carrito.alCambiar(mostrarCarrito);
+
+    $("checkout").onsubmit = async (e) => {
+      e.preventDefault();
+      const f = Object.fromEntries(new FormData(e.target));
+      try {
+        const pedido = await api.crearPedido({
+          metodoPago: f.pago,
+          metodoEntrega: f.entrega,
+          aceptaDatos: casilla.checked,
+          cupon: cuponOk?.codigo,
+          cliente: { nombre: f.nombre, rut: f.rut, email: f.email, telefono: f.telefono,
+                     direccion: pideDireccion() ? { calle: f.calle, numero: f.numero, comuna: f.comuna, region: f.region } : null },
+        });
+        if (pedido.metodoPago === "webpay") return api.pagarConWebpay(pedido.id); // se va a Webpay y vuelve a pago-resultado.html
+        $("msg").textContent = `Pedido ${pedido.id} creado por $${pesos(pedido.total)}. Te enviamos un correo con los datos ` +
+          `para transferir antes de ${pedido.venceEn.toLocaleString("es-CL")}.`;
+      } catch (err) {
+        $("msg").textContent = err.message; // los errores ya vienen en español
+      }
+    };
+
+    mostrarProductos("");
+    mostrarCarrito();
+  </script>
+</body>
+</html>
