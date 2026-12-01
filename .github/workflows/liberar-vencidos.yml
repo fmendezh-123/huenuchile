@@ -1,0 +1,19 @@
+# Cada 10 minutos llama al servidor para cancelar pedidos sin pagar y devolver su stock.
+# (El cron gratis de Vercel solo corre 1 vez al día.) GitHub Actions es gratis sin límite en repos
+# públicos. En repos privados hay 2.000 min/mes y cada ejecución cuenta como 1 minuto: ahí cambiar
+# a "*/30 * * * *" (1.440 min/mes). Además, cada compra nueva libera los vencidos antes de reservar.
+# Configurar en GitHub → Settings → Secrets and variables → Actions:
+#   SERVIDOR_URL = https://huenu-servidor.vercel.app   (sin / al final)
+#   CRON_SECRET  = la misma clave que pusiste en Vercel
+name: Liberar pedidos vencidos
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch: {}
+jobs:
+  liberar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: |
+          curl -fsS -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" "${{ secrets.SERVIDOR_URL }}/api/liberar-vencidos"
