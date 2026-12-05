@@ -24,8 +24,11 @@ module.exports = async (req, res) => {
       return res.status(410).json({ error: "El tiempo para pagar este pedido terminó. Haz el pedido de nuevo." });
 
     const base = `https://${req.headers["x-forwarded-host"] || req.headers.host}`;
+    // Webpay muestra la orden de compra a la clienta y en el comprobante: va el número corto (1001…).
+    // El id largo de Firestore viaja como sesión, y con él se encuentra el pedido al volver.
     const { token, url } = await crearTransaccion({
-      ordenCompra: pedidoId, sesion: pedidoId, monto: pedido.total, urlRetorno: `${base}/api/confirmar-pago`,
+      ordenCompra: String(pedido.numero || pedidoId), sesion: pedidoId, monto: pedido.total,
+      urlRetorno: `${base}/api/confirmar-pago`,
     });
     await ref.update({ referenciaPago: token, actualizadoEn: admin.firestore.FieldValue.serverTimestamp() });
     return res.status(200).json({ url, token });

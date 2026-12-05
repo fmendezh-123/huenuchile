@@ -30,7 +30,10 @@ module.exports = async (req, res) => {
   const p = leerParametros(req);
   const tokenWs = p.token_ws;
   const tbkToken = p.TBK_TOKEN;
-  const ordenCompra = p.TBK_ORDEN_COMPRA;
+  // La orden de compra es el número corto; el id del pedido en Firestore viaja como sesión.
+  // (Las transacciones creadas antes de este cambio traían el id en ambos campos.)
+  const idValido = (v) => (/^[A-Za-z0-9]{1,40}$/.test(String(v || "")) ? String(v) : "");
+  const ordenCompra = idValido(p.TBK_ID_SESION) || idValido(p.TBK_ORDEN_COMPRA);
 
   try {
     // Pago anulado por el cliente ("Anular compra y volver") o tiempo agotado: no hay token_ws válido.
@@ -42,7 +45,7 @@ module.exports = async (req, res) => {
 
     // Flujo normal: confirmar (commit) con Transbank
     const r = await confirmarTransaccion(tokenWs);
-    const pedidoId = r.buy_order;
+    const pedidoId = r.session_id || r.buy_order;
     const ref = db.doc(`pedidos/${pedidoId}`);
     const snap = await ref.get();
     if (!snap.exists) return volverATienda(res, pedidoId, "error");
