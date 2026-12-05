@@ -6,6 +6,10 @@ const METODOS_ENTREGA = ["retiro", "bluexpress", "starken"];
 const MINUTOS_PARA_PAGAR = { webpay: 15, mercadopago: 15, transferencia: 24 * 60 };
 const ahoraServidor = () => admin.firestore.FieldValue.serverTimestamp();
 
+// Número corto que ve la clienta: 1001, 1002, 1003… (el id largo de Firestore sigue siendo el interno).
+const ULTIMO_NUMERO_INICIAL = 1000;
+const refContador = () => db.doc("contadores/pedidos");
+
 class ErrorCliente extends Error {}
 
 const texto = (v, max = 200) => String(v ?? "").trim().slice(0, max);
@@ -93,6 +97,8 @@ async function crearPedido(datos, usuarioId = null) {
       if (!d.exists || !d.data().activo) throw new ErrorCliente(`El producto ${id} ya no está disponible.`);
       leidos.set(id, d.data());
     }
+    const contador = await tx.get(refContador());
+    const numero = ((contador.exists && contador.data().ultimo) || ULTIMO_NUMERO_INICIAL) + 1;
     const cupon = datos.cupon ? revisarCupon(await tx.get(refCupon(datos.cupon))) : null;
 
     // 2) Revisar stock y armar ítems con el precio real
@@ -126,7 +132,7 @@ async function crearPedido(datos, usuarioId = null) {
     if (total <= 0) throw new ErrorCliente("El total del pedido no es válido.");
 
     const pedido = {
-      usuarioId, cliente, items, subtotal, descuento,
+      numero, usuarioId, cliente, items, subtotal, descuento,
       cupon: cupon ? { codigo: cupon.codigo, porcentaje: cupon.porcentaje } : null,
       total, costoEnvio: 0, metodoPago, metodoEntrega,
       envioPorPagar: metodoEntrega !== "retiro",
@@ -134,6 +140,7 @@ async function crearPedido(datos, usuarioId = null) {
       venceEn: admin.firestore.Timestamp.fromDate(venceEn),
       creadoEn: ahoraServidor(), actualizadoEn: ahoraServidor(),
     };
+    tx.set(refContador(), { ultimo: numero });
     tx.set(refPedido, pedido);
     return { id: refPedido.id, ...pedido, venceEn };
   });

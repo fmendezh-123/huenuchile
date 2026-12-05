@@ -1,6 +1,6 @@
 // Webpay vuelve aquí (return_url) al terminar, por GET o POST según el caso.
 // Confirma el pago con Transbank, marca el pedido y redirige a la tienda:
-//   URL_TIENDA/pago-resultado.html?pedido=ID&estado=pagado|rechazado|anulado|error
+//   URL_TIENDA/pago-resultado.html?pedido=NUMERO&estado=pagado|rechazado|anulado|error
 const { admin, db } = require("../lib/firebase");
 const { confirmarTransaccion } = require("../lib/transbank");
 const { cancelarYDevolverStock } = require("../lib/pedidos");
@@ -14,8 +14,13 @@ function leerParametros(req) {
   return { ...(req.query || {}), ...cuerpo };
 }
 
-function volverATienda(res, pedidoId, estado) {
-  const destino = `${URL_TIENDA}/pago-resultado.html?pedido=${encodeURIComponent(pedidoId || "")}&estado=${estado}`;
+async function volverATienda(res, pedidoId, estado) {
+  // Se muestra el número corto (1001…); si no se puede leer, el id largo.
+  let visible = pedidoId || "";
+  try {
+    if (pedidoId) visible = (await db.doc(`pedidos/${pedidoId}`).get()).data()?.numero || pedidoId;
+  } catch (e) { console.error(e); }
+  const destino = `${URL_TIENDA}/pago-resultado.html?pedido=${encodeURIComponent(visible)}&estado=${estado}`;
   res.statusCode = 303;
   res.setHeader("Location", destino);
   res.end();

@@ -42,7 +42,7 @@ async function enviar(para, asunto, html) {
 /** momento: "creado" (al hacer el pedido) o "pagado" (al confirmarse el pago). Nunca lanza error. */
 async function avisarPedido(p, momento) {
   try {
-    const id = p.id;
+    const id = p.numero || p.id; // número corto (los pedidos antiguos no lo tienen)
     let extra = "";
     if (momento === "creado" && p.metodoPago === "transferencia") {
       const t = await datosTransferencia();
