@@ -2,7 +2,7 @@
 // Revisa el pedido en Firestore, crea la transacción en Webpay y devuelve { url, token }.
 // La página luego envía al cliente a Webpay con un formulario POST (token_ws).
 const { admin, db } = require("../lib/firebase");
-const { crearTransaccion } = require("../lib/transbank");
+const { crearTransaccion, ambiente } = require("../lib/transbank");
 const { cors } = require("../lib/http");
 
 module.exports = async (req, res) => {
@@ -27,7 +27,12 @@ module.exports = async (req, res) => {
     // Webpay muestra la orden de compra a la clienta y en el comprobante: va el número corto (1001…).
     // El id largo de Firestore viaja como sesión, y con él se encuentra el pedido al volver.
     const { token, url } = await crearTransaccion({
-      ordenCompra: String(pedido.numero || pedidoId), sesion: pedidoId, monto: pedido.total,
+      // En integración el código de comercio es compartido por todos los que prueban: el número solo (1044)
+      // choca con órdenes ajenas y los reembolsos parciales no encuentran la transacción. Se agrega un sufijo único.
+      ordenCompra: ambiente === "produccion"
+        ? String(pedido.numero || pedidoId)
+        : `HU${pedido.numero || ""}-${Date.now().toString(36)}`.slice(0, 26),
+      sesion: pedidoId, monto: pedido.total,
       urlRetorno: `${base}/api/confirmar-pago`,
     });
     await ref.update({ referenciaPago: token, actualizadoEn: admin.firestore.FieldValue.serverTimestamp() });
