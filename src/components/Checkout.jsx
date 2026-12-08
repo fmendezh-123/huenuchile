@@ -1,6 +1,7 @@
 
 import { useState } from 'react'
 import './Checkout.css'
+import * as api from '../services/huenu-api.js'
 
 function Checkout({ products = [], subtotal = 0, discount = 0, total = 0, promotionCode = null, onBack, onConfirm }) {
   const [customer, setCustomer] = useState({
@@ -19,9 +20,11 @@ function Checkout({ products = [], subtotal = 0, discount = 0, total = 0, promot
     region: 'Región Metropolitana',
   })
 
-  const [paymentMethod, setPaymentMethod] = useState('transferencia')
+  const [paymentMethod, setPaymentMethod] = useState('webpay')
 
   const [aceptaDatos, setAceptaDatos] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState('')
 
   const formatPrice = (price) =>
     `$${Math.round(price).toLocaleString('es-CL')}`
@@ -29,43 +32,62 @@ function Checkout({ products = [], subtotal = 0, discount = 0, total = 0, promot
   const updateCustomer = (event) => {
     const { name, value } = event.target
     setCustomer((current) => ({ ...current, [name]: value }))
+    setError('')
   }
 
   const updateDelivery = (event) => {
     const { name, value } = event.target
     setDelivery((current) => ({ ...current, [name]: value }))
+    setError('')
   }
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
+    if (sending) return
 
     if (!customer.name.trim() || !customer.email.trim() || !customer.phone.trim()) {
-      alert('Completa todos tus datos personales.')
+      setError('Completa todos tus datos personales.')
+      return
+    }
+
+    if (!api.rutValido(customer.rut)) {
+      setError('El RUT no es válido. Escríbelo con guion, por ejemplo 12.345.678-5.')
       return
     }
 
     if (
       delivery.method !== 'retiro' &&
-      (!delivery.address.trim() || !delivery.commune.trim())
+      (!delivery.address.trim() || !delivery.number.trim() || !delivery.commune.trim())
     ) {
-      alert('Completa tu dirección y comuna de entrega.')
+      setError('Completa tu calle, número y comuna de entrega.')
       return
     }
 
+    if (!aceptaDatos) {
+      setError('Debes aceptar el uso de tus datos para gestionar la compra.')
+      return
+    }
 
-    // El stock será validado por el servidor al crear el pedido.
-
-    onConfirm?.({
-      customer,
-      delivery,
-      products,
-      subtotal,
-      discount,
-      total,
-      promotionCode,
-      paymentMethod,
-      aceptaDatos,
-    })
+    // El servidor vuelve a revisar stock, precios y cupón al crear el pedido.
+    setSending(true)
+    setError('')
+    try {
+      await onConfirm?.({
+        customer,
+        delivery,
+        products,
+        subtotal,
+        discount,
+        total,
+        promotionCode,
+        paymentMethod,
+        aceptaDatos,
+      })
+    } catch (err) {
+      console.error('Error al crear pedido:', err)
+      setError(err.message || 'No se pudo registrar tu pedido. Intenta de nuevo.')
+      setSending(false)
+    }
   }
 
   return (
@@ -269,19 +291,21 @@ function Checkout({ products = [], subtotal = 0, discount = 0, total = 0, promot
             <p>Selecciona cómo deseas pagar tu pedido.</p>
           </div>
 
-          <div className="checkout-consent">
-            <label>
-              <input
-                type="checkbox"
-                checked={aceptaDatos}
-                onChange={(event) => setAceptaDatos(event.target.checked)}
-                required
-              />
-              Acepto el uso de mis datos personales para gestionar mi compra.
-            </label>
-          </div>
-
           <div className="checkout-shipping-options">
+            <label className={paymentMethod === 'webpay' ? 'selected' : ''}>
+              <input
+                type="radio"
+                name="paymentMethod"
+                value="webpay"
+                checked={paymentMethod === 'webpay'}
+                onChange={(event) => setPaymentMethod(event.target.value)}
+              />
+              <span>
+                <strong>Webpay</strong>
+                <small>Débito, crédito o prepago. Pagas al tiro y queda confirmado.</small>
+              </span>
+            </label>
+
             <label className={paymentMethod === 'transferencia' ? 'selected' : ''}>
               <input
                 type="radio"
@@ -292,10 +316,25 @@ function Checkout({ products = [], subtotal = 0, discount = 0, total = 0, promot
               />
               <span>
                 <strong>Transferencia bancaria</strong>
-                <small>Recibirás los datos para realizar el pago.</small>
+                <small>Te mostramos los datos y tienes 24 horas para pagar.</small>
               </span>
             </label>
           </div>
+
+          <div className="checkout-consent">
+            <label>
+              <input
+                type="checkbox"
+                checked={aceptaDatos}
+                onChange={(event) => {
+                  setAceptaDatos(event.target.checked)
+                  setError('')
+                }}
+              />
+              Acepto el uso de mis datos personales para gestionar mi compra.
+            </label>
+          </div>
+
         </section>
 
         <aside className="checkout-order">
@@ -306,7 +345,7 @@ function Checkout({ products = [], subtotal = 0, discount = 0, total = 0, promot
           {products.map((product) => (
             <div
               className="checkout-product"
-              key={`${product.id}-${product.selectedFabric || 'sin-tela'}-${product.selectedColor || 'sin-color'}`}
+              key={`${product.id}-${product.colorId || 'sin-color'}`}
             >
               <div className="checkout-product-image">
                 {product.image ? (
@@ -366,8 +405,14 @@ function Checkout({ products = [], subtotal = 0, discount = 0, total = 0, promot
             al courier, según el método de entrega seleccionado.
           </p>
 
-          <button className="checkout-confirm" type="submit">
-            Confirmar datos del pedido
+          {error && <p className="checkout-error" role="alert">{error}</p>}
+
+          <button className="checkout-confirm" type="submit" disabled={sending || products.length === 0}>
+            {sending
+              ? 'Procesando…'
+              : paymentMethod === 'webpay'
+                ? 'Ir a pagar con Webpay'
+                : 'Confirmar pedido'}
           </button>
         </aside>
       </form>

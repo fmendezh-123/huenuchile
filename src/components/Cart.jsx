@@ -3,129 +3,79 @@ import './Cart.css'
 import * as api from '../services/huenu-api.js'
 
 
-function Cart({ onBack, onContinue, initialData, onCartChange }) {
-  const [products, setProducts] = useState(() =>
-    Array.isArray(initialData?.products)
-      ? initialData.products
-      : []
-  )
-  const [coupon, setCoupon] = useState(
-    initialData?.promotionCode || ''
-  )
-  const [discountApplied, setDiscountApplied] = useState(
-    initialData?.discount > 0
+function Cart({ onBack, onContinue, products = [], initialData }) {
+  const [coupon, setCoupon] = useState(initialData?.promotionCode || '')
+  const [appliedPromotion, setAppliedPromotion] = useState(() =>
+    initialData?.promotionCode && initialData?.promotionPercent
+      ? { code: initialData.promotionCode, discountValue: initialData.promotionPercent }
+      : null
   )
   const [message, setMessage] = useState('')
-  const savedPromotions = JSON.parse(
-    localStorage.getItem('huenu_promotions') || '[]'
-  )
-  const [appliedPromotion, setAppliedPromotion] = useState(() =>
-    savedPromotions.find(
-      item => item.code.toUpperCase() === initialData?.promotionCode?.toUpperCase()
-    ) || null
-  )
+  const [validating, setValidating] = useState(false)
 
   const subtotal = products.reduce(
     (total, product) => total + product.price * product.quantity,
     0,
   )
 
+  // Mismo cálculo que el servidor (porcentaje, redondeado)
   const discount = appliedPromotion
-    ? appliedPromotion.discountType === 'percentage'
-      ? subtotal * (appliedPromotion.discountValue / 100)
-      : Math.min(appliedPromotion.discountValue, subtotal)
+    ? Math.round(subtotal * (appliedPromotion.discountValue / 100))
     : 0
 
   const total = subtotal - discount
 
-
-
-  const updateQuantity = (productToUpdate, amount) => {
-    setProducts((current) => {
-      const currentProduct = current.find(
-        (product) =>
-          product.id === productToUpdate.id &&
-          product.selectedFabric === productToUpdate.selectedFabric &&
-          product.selectedColor === productToUpdate.selectedColor
+  // El carrito vive en api.carrito; App escucha los cambios y vuelve a pintar.
+  const updateQuantity = (product, amount) => {
+    const newQuantity = product.quantity + amount
+    if (newQuantity < 1) return
+    if (amount > 0 && newQuantity > product.maxQuantity) {
+      setMessage(
+        product.maxQuantity === 1
+          ? `De "${product.name}" queda solo 1 unidad.`
+          : `De "${product.name}" quedan solo ${product.maxQuantity} unidades.`
       )
-
-      if (!currentProduct) return current
-
-      const newQuantity = currentProduct.quantity + amount
-
-      if (newQuantity < 1) return current
-
-      const updatedProducts = current
-        .map((product) =>
-          product.id === productToUpdate.id &&
-            product.selectedFabric === productToUpdate.selectedFabric &&
-            product.selectedColor === productToUpdate.selectedColor
-            ? { ...product, quantity: newQuantity }
-            : product
-        )
-        .filter((product) => product.quantity > 0)
-
-      setMessage('')
-      onCartChange(updatedProducts)
-
-      return updatedProducts
-    })
+      return
+    }
+    setMessage('')
+    api.carrito.cambiarCantidad(product.id, product.colorId ?? null, newQuantity)
   }
 
-
-
-  const removeProduct = (productToRemove) => {
-    setProducts((current) => {
-      const updatedProducts = current.filter(
-        (product) =>
-          !(
-            product.id === productToRemove.id &&
-            product.selectedFabric === productToRemove.selectedFabric &&
-            product.selectedColor === productToRemove.selectedColor
-          )
-      )
-
-      onCartChange(updatedProducts)
-
-      return updatedProducts
-    })
+  const deleteFromCart = (product) => {
+    api.carrito.quitar(product.id, product.colorId ?? null)
   }
-
 
   const applyCoupon = async () => {
-  const code = coupon.trim().toUpperCase()
+    const code = coupon.trim().toUpperCase()
 
-  if (!code) {
-    setMessage('Ingresa un código de descuento.')
-    return
-  }
-
-  try {
-    setMessage('Validando cupón...')
-
-    const resultado = await api.validarCupon(code)
-
-    const promotion = {
-      code: resultado.codigo,
-      discountType: 'percentage',
-      discountValue: resultado.porcentaje,
-      active: true
+    if (!code) {
+      setMessage('Ingresa un código de descuento.')
+      return
     }
 
-    setAppliedPromotion(promotion)
-    setDiscountApplied(true)
+    try {
+      setValidating(true)
+      setMessage('Validando cupón...')
 
-    setMessage(
-      `¡Cupón aplicado! Tienes ${resultado.porcentaje}% de descuento.`
-    )
+      const resultado = await api.validarCupon(code)
 
-  } catch (error) {
-    setAppliedPromotion(null)
-    setDiscountApplied(false)
-
-    setMessage(error.message || 'El cupón no es válido.')
+      setAppliedPromotion({ code: resultado.codigo, discountValue: resultado.porcentaje })
+      setMessage(`¡Cupón aplicado! Tienes ${resultado.porcentaje}% de descuento.`)
+    } catch (error) {
+      setAppliedPromotion(null)
+      setMessage(error.message || 'El cupón no es válido.')
+    } finally {
+      setValidating(false)
+    }
   }
-}
+
+  const clearCoupon = () => {
+    setAppliedPromotion(null)
+    setCoupon('')
+    setMessage('')
+  }
+
+  const hasStockProblem = products.some((p) => p.quantity > p.maxQuantity)
 
   const formatPrice = (price) =>
     `$${Math.round(price).toLocaleString('es-CL')}`
@@ -154,7 +104,7 @@ function Cart({ onBack, onContinue, initialData, onCartChange }) {
         <>
           <section className="cart-products">
             {products.map((product) => (
-              <article className="cart-product" key={`${product.id}-${product.selectedFabric || 'sin-tela'}-${product.selectedColor || 'sin-color'}`}>
+              <article className="cart-product" key={`${product.id}-${product.colorId || 'sin-color'}`}>
                 <div className="cart-product-image">
                   {product.image ? (
                     <img
@@ -186,12 +136,20 @@ function Cart({ onBack, onContinue, initialData, onCartChange }) {
                     </p>
                   )}
 
-                  <p>Preparación y despacho sujetos a confirmación.</p>
+                  {product.quantity > product.maxQuantity ? (
+                    <p className="coupon-error">
+                      {product.maxQuantity > 0
+                        ? `Solo quedan ${product.maxQuantity}. Baja la cantidad para continuar.`
+                        : 'Se agotó. Quítalo del carrito para continuar.'}
+                    </p>
+                  ) : (
+                    <p>Preparación a mano: 4 a 6 días hábiles.</p>
+                  )}
 
 
                   <button
                     className="cart-remove"
-                    onClick={() => removeProduct(product)}
+                    onClick={() => deleteFromCart(product)}
                   >
                     Eliminar
                   </button>
@@ -209,6 +167,7 @@ function Cart({ onBack, onContinue, initialData, onCartChange }) {
 
                   <button
                     onClick={() => updateQuantity(product, 1)}
+                    disabled={product.quantity >= product.maxQuantity}
                     aria-label="Aumentar cantidad"
                   >
                     +
@@ -233,7 +192,7 @@ function Cart({ onBack, onContinue, initialData, onCartChange }) {
 
             <div className="cart-summary-row">
               <span>Envío</span>
-              <span>Bluexpress por pagar</span>
+              <span>Por pagar al courier</span>
             </div>
 
             <div className="cart-coupon">
@@ -244,26 +203,26 @@ function Cart({ onBack, onContinue, initialData, onCartChange }) {
                 placeholder="Ingresa tu cupón"
                 value={coupon}
                 onChange={(event) => setCoupon(event.target.value)}
+                onKeyDown={(event) => event.key === 'Enter' && applyCoupon()}
+                disabled={Boolean(appliedPromotion)}
               />
 
-              <button onClick={applyCoupon}>Aplicar</button>
+              {appliedPromotion ? (
+                <button onClick={clearCoupon}>Quitar</button>
+              ) : (
+                <button onClick={applyCoupon} disabled={validating}>Aplicar</button>
+              )}
             </div>
 
             {message && (
-              <p className={discountApplied ? 'coupon-success' : 'coupon-error'}>
+              <p className={appliedPromotion ? 'coupon-success' : 'coupon-error'}>
                 {message}
               </p>
             )}
 
             {appliedPromotion && (
               <div className="cart-summary-row">
-                <span>
-                  Descuento (
-                  {appliedPromotion.discountType === 'percentage'
-                    ? `${appliedPromotion.discountValue}%`
-                    : `$${appliedPromotion.discountValue.toLocaleString('es-CL')}`}
-                  )
-                </span>
+                <span>Descuento ({appliedPromotion.code} · {appliedPromotion.discountValue}%)</span>
 
                 <strong>-{formatPrice(discount)}</strong>
               </div>
@@ -275,19 +234,20 @@ function Cart({ onBack, onContinue, initialData, onCartChange }) {
             </div>
 
             <p className="cart-shipping-note">
-              El costo del envío por Bluexpress se paga por separado
+              El envío (Bluexpress o Starken) se paga por separado
               al courier. El total mostrado no incluye el despacho.
             </p>
 
             <button
               className="cart-continue"
+              disabled={hasStockProblem}
               onClick={() => {
                 onContinue({
-                  products,
                   subtotal,
                   discount,
                   total,
                   promotionCode: appliedPromotion?.code || null,
+                  promotionPercent: appliedPromotion?.discountValue || 0,
                 })
               }}
             >
@@ -302,7 +262,7 @@ function Cart({ onBack, onContinue, initialData, onCartChange }) {
           <span>♧</span>
           <div>
             <strong>Envíos a domicilio</strong>
-            <p>Bluexpress por pagar</p>
+            <p>Bluexpress o Starken, por pagar</p>
           </div>
         </div>
 
@@ -334,27 +294,26 @@ function Cart({ onBack, onContinue, initialData, onCartChange }) {
 
         <div className="footer-column">
           <h3>Explora</h3>
-          <a href="#" onClick={onBack}>Tienda</a>
-          <a href="#" onClick={onBack}>Categorías</a>
-          <a href="#" onClick={onBack}>Nosotras</a>
+          <a href="#tienda" onClick={onBack}>Tienda</a>
+          <a href="#categorias" onClick={onBack}>Categorías</a>
+          <a href="#nosotros" onClick={onBack}>Nosotras</a>
         </div>
 
         <div className="footer-column">
           <h3>Ayuda</h3>
-          <a href="#" onClick={onBack}>Cómo comprar</a>
-          <a href="#">Envíos y entregas</a>
-          <a href="#">Cuidados</a>
-          <a href="#">Preguntas frecuentes</a>
+          <a href="#como-comprar" onClick={onBack}>Cómo comprar</a>
+          <a href="#preguntas" onClick={onBack}>Envíos y entregas</a>
+          <a href="#preguntas" onClick={onBack}>Preguntas frecuentes</a>
         </div>
 
         <div className="footer-column">
           <h3>¿Tienes una idea especial?</h3>
           <p>Escríbenos y creemos algo juntas.</p>
-          <a href="#">HABLEMOS →</a>
+          <a href="https://www.instagram.com/huenuchile/" target="_blank" rel="noreferrer">HABLEMOS →</a>
         </div>
 
         <div className="footer-bottom">
-          © 2025 HuenuChile. Hecho con cariño en Chile.
+          © {new Date().getFullYear()} HuenuChile. Hecho con cariño en Chile.
         </div>
       </footer>
     </main>

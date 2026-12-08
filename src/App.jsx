@@ -2,9 +2,11 @@ import { useState, useEffect } from 'react'
 import './App.css'
 import Cart from './components/Cart'
 import Checkout from './components/Checkout'
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
-import Admin from './pages/admin/Admin'
+import OrderConfirmed from './components/OrderConfirmed'
 import * as api from './services/huenu-api'
+
+const INSTAGRAM = 'https://www.instagram.com/huenuchile/'
+const MAX_SIN_STOCK = 10 // productos que aún no tienen stock cargado
 const getProductImages = (product) => {
   const variantImages =
     product.fabrics?.flatMap((fabric) =>
@@ -21,15 +23,6 @@ const getProductImages = (product) => {
 }
 
 function App() {
-  if (window.location.pathname === '/admin') {
-    return (
-      <BrowserRouter>
-        <Routes>
-          <Route path="/admin" element={<Admin />} />
-        </Routes>
-      </BrowserRouter>
-    )
-  }
   const slides = [
     {
       label: 'NUEVA COLECCIÓN',
@@ -39,7 +32,7 @@ function App() {
         'Gorros clínicos cómodos, respirables y llenos de color. Diseñados y confeccionados a mano.',
       button: 'Ver gorros clínicos',
       category: 'Gorros clínicos',
-      image: '/carrusel/05-lazo-leopardo.jpeg',
+      image: '/carrusel/04-gorro-naranjo.jpeg',
     },
     {
       label: 'PIEZAS ÚNICAS',
@@ -47,9 +40,9 @@ function App() {
       highlight: 'que enamoran',
       description:
         'Accesorios hechos a mano, cada uno con su propio encanto.',
-      button: 'Ver accesorios',
-      category: 'Accesorios',
-      image: '/carrusel/04-gorro-naranjo.jpeg',
+      button: 'Ver lazos',
+      category: 'Lazos',
+      image: '/carrusel/05-lazo-leopardo.jpeg',
     },
     {
       label: 'HECHO A MANO',
@@ -67,8 +60,8 @@ function App() {
       highlight: 'alegran tu día',
       description:
         'Descubre accesorios y diseños especiales hechos a mano en Chile.',
-      button: 'Descubrir productos',
-      category: 'Todos',
+      button: 'Ver scrunchies',
+      category: 'Scrunchies',
       image: '/carrusel/02-scrunchie-rosa.jpeg',
     },
     {
@@ -91,7 +84,12 @@ function App() {
   const [openFaq, setOpenFaq] = useState(0)
   const [checkoutData, setCheckoutData] = useState(null)
   const [storeProducts, setStoreProducts] = useState([])
+  const [storeCategories, setStoreCategories] = useState([])
   const [loadingProducts, setLoadingProducts] = useState(true)
+  const [cartItems, setCartItems] = useState(() => api.carrito.obtener())
+  const [confirmedOrder, setConfirmedOrder] = useState(null)
+  const [newsletterEmail, setNewsletterEmail] = useState('')
+  const [newsletterMessage, setNewsletterMessage] = useState('')
 
   useEffect(() => {
     const cargarProductos = async () => {
@@ -112,11 +110,13 @@ function App() {
             ...producto,
             name: producto.nombre,
             price: producto.precio,
-            category: categoria?.nombre || 'Accesorios',
+            description: producto.descripcion || '',
+            category: categoria?.nombre || 'Otros',
             image: imagenes[0] || '',
             images: imagenes,
             fabrics: producto.controlaStock
               ? [{
+                id: 'general',
                 name: producto.tela || 'General',
                 colors: (producto.colores || []).map((color) => ({
                   ...color,
@@ -129,6 +129,7 @@ function App() {
         })
 
         setStoreProducts(productosAdaptados)
+        setStoreCategories(categoriasFirebase)
       } catch (error) {
         console.error('Error cargando productos de Firebase:', error)
         alert('No se pudieron cargar los productos. Revisa tu conexión.')
@@ -139,7 +140,64 @@ function App() {
 
     cargarProductos()
   }, [])
-  const [cartProducts, setCartProducts] = useState([])
+
+  // El carrito vive en api.carrito (navegador): la pantalla siempre lo refleja.
+  useEffect(() => api.carrito.alCambiar(setCartItems), [])
+
+  // Al volver de Webpay con el pago aprobado, el carrito ya se vació en pago-resultado.html.
+  useEffect(() => {
+    const alVolver = () => setCartItems(api.carrito.obtener())
+    window.addEventListener('focus', alVolver)
+    return () => window.removeEventListener('focus', alVolver)
+  }, [])
+
+  // Si un producto se ocultó o cambió de precio, el carrito se pone al día.
+  useEffect(() => {
+    if (!storeProducts.length) return
+    api.carrito.obtener().forEach((item) => {
+      const existe = storeProducts.some((p) => p.id === item.productoId)
+      if (!existe) api.carrito.quitar(item.productoId, item.color)
+    })
+  }, [storeProducts])
+
+  const stockDisponible = (productoId, colorId) => {
+    const producto = storeProducts.find((p) => p.id === productoId)
+    if (!producto?.controlaStock) return MAX_SIN_STOCK
+    const color = producto.colores?.find((c) => c.id === colorId)
+    return Math.max(0, Number(color?.stock || 0))
+  }
+
+  const cartProducts = cartItems.map((item) => {
+    const producto = storeProducts.find((p) => p.id === item.productoId)
+    const color = producto?.colores?.find((c) => c.id === item.color)
+    return {
+      id: item.productoId,
+      colorId: item.color ?? null,
+      name: producto?.nombre || item.nombre,
+      price: producto?.precio ?? item.precio,
+      image: item.imagen || producto?.imagenes?.[0] || '',
+      category: producto?.category || '',
+      quantity: item.cantidad,
+      maxQuantity: stockDisponible(item.productoId, item.color ?? null),
+      selectedColor: color?.nombre || null,
+      selectedFabric: producto?.tela || null,
+    }
+  })
+
+  const cartCount = cartItems.reduce((total, item) => total + item.cantidad, 0)
+
+  const shopCategories = [
+    'Todos',
+    ...storeCategories
+      .map((categoria) => categoria.nombre)
+      .filter((nombre) => storeProducts.some((p) => p.category === nombre)),
+  ]
+
+  const goToCategory = (category) => {
+    setSelectedCategory(shopCategories.includes(category) ? category : 'Todos')
+    document.getElementById('tienda')?.scrollIntoView({ behavior: 'smooth' })
+  }
+
   const [selectedProduct, setSelectedProduct] = useState(null)
   const [selectedFabric, setSelectedFabric] = useState(null)
   const [selectedColor, setSelectedColor] = useState(null)
@@ -147,7 +205,10 @@ function App() {
   const [selectedQuantity, setSelectedQuantity] = useState(1)
   const handleOpenProduct = (product) => {
     const firstFabric = product.fabrics?.[0] || null
-    const firstColor = firstFabric?.colors?.[0] || null
+    const firstColor =
+      firstFabric?.colors?.find((color) => Number(color.stock) > 0) ||
+      firstFabric?.colors?.[0] ||
+      null
 
     const images =
       firstColor?.images?.length > 0
@@ -160,6 +221,7 @@ function App() {
     setSelectedFabric(firstFabric)
     setSelectedColor(firstColor)
     setSelectedImage(images[0] || '')
+    setSelectedQuantity(1)
   }
   const handleSelectFabric = (fabric) => {
     const firstColor = fabric.colors?.[0] || null
@@ -174,10 +236,12 @@ function App() {
     setSelectedFabric(fabric)
     setSelectedColor(firstColor)
     setSelectedImage(images[0] || '')
+    setSelectedQuantity(1)
   }
 
   const handleSelectColor = (color) => {
     setSelectedColor(color)
+    setSelectedQuantity(1)
 
     const images =
       color.images?.length > 0
@@ -189,74 +253,70 @@ function App() {
     setSelectedImage(images[0] || '')
   }
 
-
+  // Cuántas unidades más se pueden agregar del producto/color elegido
+  const selectedMax = (() => {
+    if (!selectedProduct) return 0
+    const colorId = selectedProduct.controlaStock ? selectedColor?.id ?? null : null
+    const enCarrito =
+      cartItems.find(
+        (i) => i.productoId === selectedProduct.id && (i.color ?? null) === colorId
+      )?.cantidad || 0
+    return Math.max(0, stockDisponible(selectedProduct.id, colorId) - enCarrito)
+  })()
 
   const handleAddToCart = async (product) => {
     try {
-      const isSelectedProduct = selectedProduct?.id === product.id
-
-      const quantityToAdd = isSelectedProduct ? selectedQuantity : 1
-
-      const colorSeleccionado = isSelectedProduct ? selectedColor : null
-
       const productoFirebase = await api.obtenerProducto(product.id)
 
       if (!productoFirebase) {
-        throw new Error('No encontramos este producto en la tienda.')
+        throw new Error('Este producto ya no está disponible.')
       }
 
-      const colorId = productoFirebase.controlaStock
-        ? productoFirebase.colores?.find(
-          (color) => color.nombre === colorSeleccionado?.name
-        )?.id
-        : null
+      const colorId = productoFirebase.controlaStock ? selectedColor?.id ?? null : null
+      const color = productoFirebase.colores?.find((c) => c.id === colorId)
 
-      if (productoFirebase.controlaStock && !colorId) {
-        throw new Error('No encontramos el color seleccionado.')
+      if (productoFirebase.controlaStock && !color) {
+        throw new Error('Elige un color.')
       }
 
-      // Agregar al carrito real del servidor
-      await api.carrito.agregar(
-        productoFirebase,
-        colorId,
-        quantityToAdd
-      )
+      const enCarrito =
+        api.carrito
+          .obtener()
+          .find((i) => i.productoId === product.id && (i.color ?? null) === colorId)
+          ?.cantidad || 0
+      const maximo = productoFirebase.controlaStock ? Number(color.stock || 0) : MAX_SIN_STOCK
 
-      // Recuperar el carrito actualizado
-      const carritoServidor = await api.carrito.obtener()
-
-      const carritoAdaptado = carritoServidor.map((item) => {
-        const productoOriginal = storeProducts.find(
-          (p) => p.id === item.productoId
+      if (enCarrito + selectedQuantity > maximo) {
+        throw new Error(
+          maximo - enCarrito > 0
+            ? `Solo puedes agregar ${maximo - enCarrito} más de este producto.`
+            : 'Ya tienes en el carrito todas las unidades disponibles.'
         )
+      }
 
-        const colorOriginal = productoOriginal?.colores?.find(
-          (c) => c.id === item.color
-        )
-
-        return {
-          ...productoOriginal,
-          id: item.productoId,
-          name: item.nombre,
-          price: item.precio,
-          image: item.imagen,
-          quantity: item.cantidad,
-          selectedColor: colorOriginal?.nombre || null,
-          selectedFabric: productoOriginal?.tela || null,
-        }
-      })
-
-      setCartProducts(carritoAdaptado)
-
-      alert('¡Producto agregado al carrito!')
-
+      api.carrito.agregar(productoFirebase, colorId, selectedQuantity)
+      setSelectedProduct(null)
+      setShowCart(true)
+      window.scrollTo(0, 0)
     } catch (error) {
       console.error('Error agregando producto:', error)
       alert(error.message || 'No se pudo agregar el producto al carrito.')
     }
   }
 
-
+  const handleNewsletter = async () => {
+    try {
+      await api.suscribirNewsletter(newsletterEmail.trim())
+      setNewsletterMessage('¡Listo! Te avisaremos de las novedades.')
+      setNewsletterEmail('')
+    } catch (error) {
+      setNewsletterMessage(
+        error.code === 'permission-denied'
+          ? 'Este correo ya está suscrito 💕'
+          : error.message || 'No pudimos suscribirte. Revisa tu correo.'
+      )
+    }
+  }
 
   const nextSlide = () => {
     setActiveSlide((current) => (current + 1) % slides.length)
@@ -265,10 +325,22 @@ function App() {
   const previousSlide = () => {
     setActiveSlide((current) => (current - 1 + slides.length) % slides.length)
   }
+  if (confirmedOrder) {
+    return (
+      <OrderConfirmed
+        order={confirmedOrder}
+        onBack={() => {
+          setConfirmedOrder(null)
+          window.scrollTo(0, 0)
+        }}
+      />
+    )
+  }
+
   if (showCheckout) {
     return (
       <Checkout
-        products={checkoutData?.products || []}
+        products={cartProducts}
         subtotal={checkoutData?.subtotal || 0}
         discount={checkoutData?.discount || 0}
         total={checkoutData?.total || 0}
@@ -278,45 +350,49 @@ function App() {
           setShowCart(true)
         }}
         onConfirm={async (order) => {
-          try {
-            // Recuperar los productos originales desde Firebase
-
-
-            // Crear el pedido real y reservar el stock
-            const pedido = await api.crearPedido({
-              metodoPago: order.paymentMethod,
-              metodoEntrega: order.delivery.method,
-              aceptaDatos: order.aceptaDatos,
-              cupon: order.promotionCode || '',
-              cliente: {
-                nombre: order.customer.name,
-                rut: order.customer.rut,
-                email: order.customer.email,
-                telefono: order.customer.phone,
-                direccion: {
-                  calle: order.delivery.address,
-                  numero: order.delivery.number,
-                  depto: order.delivery.depto || '',
-                  comuna: order.delivery.commune,
-                  region: order.delivery.region,
-                  codigoPostal: ''
-                }
+          // El servidor revisa stock, cupón y precios, reserva el stock y manda los correos.
+          const pedido = await api.crearPedido({
+            metodoPago: order.paymentMethod,
+            metodoEntrega: order.delivery.method,
+            aceptaDatos: order.aceptaDatos,
+            cupon: order.promotionCode || '',
+            cliente: {
+              nombre: order.customer.name.trim(),
+              rut: order.customer.rut.trim(),
+              email: order.customer.email.trim(),
+              telefono: order.customer.phone.trim(),
+              direccion: {
+                calle: order.delivery.address.trim(),
+                numero: order.delivery.number.trim(),
+                depto: order.delivery.depto.trim(),
+                comuna: order.delivery.commune.trim(),
+                region: order.delivery.region.trim(),
               }
-            })
-            console.log('PEDIDO REGISTRADO EN FIREBASE:', pedido)
+            }
+          })
 
-            setCartProducts([])
-            setCheckoutData(null)
-            setShowCheckout(false)
-
-            alert(
-              `¡Pedido registrado correctamente!\\nNúmero de pedido: ${pedido.id}`
-            )
-
-          } catch (error) {
-            console.error('Error al crear pedido:', error)
-            alert(error.message || 'No se pudo registrar tu pedido.')
+          if (order.paymentMethod === 'webpay') {
+            // Se va a Webpay y vuelve a /pago-resultado.html
+            await api.pagarConWebpay(pedido.id)
+            return
           }
+
+          let datosTransferencia = {}
+          try {
+            datosTransferencia = (await api.obtenerConfiguracion()).datosTransferencia || {}
+          } catch {
+            // Si no se pudieran leer, igual llegan por correo.
+          }
+
+          setCheckoutData(null)
+          setShowCheckout(false)
+          setConfirmedOrder({
+            ...pedido,
+            email: order.customer.email.trim(),
+            metodoEntrega: order.delivery.method,
+            datosTransferencia,
+          })
+          window.scrollTo(0, 0)
         }}
       />
     )
@@ -325,13 +401,14 @@ function App() {
   if (showCart) {
     return (
       <Cart
-        initialData={{ products: cartProducts }}
-        onCartChange={setCartProducts}
+        products={cartProducts}
+        initialData={checkoutData}
         onBack={() => setShowCart(false)}
         onContinue={(data) => {
           setCheckoutData(data)
           setShowCart(false)
           setShowCheckout(true)
+          window.scrollTo(0, 0)
         }}
       />
     )
@@ -365,19 +442,14 @@ function App() {
 
         <div className="header-actions">
           <button aria-label="Buscar">⌕</button>
-          <a href="#instagram">◎ <span>Síguenos</span></a>
+          <a href={INSTAGRAM} target="_blank" rel="noreferrer">◎ <span>Síguenos</span></a>
           <button
             type="button"
             className="cart-icon"
             onClick={() => setShowCart(true)}
             aria-label="Abrir carrito"
           >
-            ♧ <span>
-              {cartProducts.reduce(
-                (total, product) => total + product.quantity,
-                0
-              )}
-            </span>
+            ♧ <span>{cartCount}</span>
           </button>
         </div>
       </header>
@@ -405,7 +477,14 @@ function App() {
 
             <p>{slides[activeSlide].description}</p>
 
-            <a href="#tienda" className="carousel-button">
+            <a
+              href="#tienda"
+              className="carousel-button"
+              onClick={(event) => {
+                event.preventDefault()
+                goToCategory(slides[activeSlide].category)
+              }}
+            >
               {slides[activeSlide].button}
               <span>→</span>
             </a>
@@ -474,7 +553,7 @@ function App() {
 
 
           <div className="category-filters">
-            {['Todos', 'Gorros clínicos', 'Scrunchies', 'Accesorios', 'Decoración'].map(
+            {shopCategories.map(
               (category) => (
                 <button
                   key={category}
@@ -487,6 +566,10 @@ function App() {
               ),
             )}
           </div>
+
+          {loadingProducts && (
+            <p className="shop-status">Cargando productos…</p>
+          )}
 
           <div className="product-grid">
             {storeProducts
@@ -562,7 +645,11 @@ function App() {
 
                     <h3>{product.name}</h3>
 
-                    <p>Producto hecho a mano.</p>
+                    <p>
+                      {product.agotado
+                        ? 'Agotado por ahora'
+                        : product.detalle || 'Producto hecho a mano.'}
+                    </p>
 
                     <div className="product-bottom">
                       <strong>
@@ -645,24 +732,25 @@ function App() {
 
                       <button
                         type="button"
-                        onClick={() => {
-                          const stock = Number(selectedColor?.stock || 0)
-
-                          if (selectedQuantity < stock) {
-                            setSelectedQuantity((current) => current + 1)
-                          }
-                        }}
-                        disabled={
-                          selectedFabric?.colors?.length > 0 &&
-                          selectedQuantity >= Number(selectedColor?.stock || 0)
+                        onClick={() =>
+                          setSelectedQuantity((current) =>
+                            Math.min(selectedMax, current + 1)
+                          )
                         }
+                        disabled={selectedQuantity >= selectedMax}
                       >
                         +
                       </button>
                     </div>
                   </div>
 
-                  {selectedProduct.fabrics?.length > 0 && (
+                  {selectedProduct.tela && (
+                    <p className="product-detail-meta">
+                      <strong>Tela:</strong> {selectedProduct.tela}
+                    </p>
+                  )}
+
+                  {selectedProduct.fabrics?.length > 1 && (
                     <>
                       <h4>Selecciona el tipo de tela</h4>
 
@@ -718,30 +806,27 @@ function App() {
                       {selectedProduct.description ||
                         'Producto hecho a mano con dedicación y cariño.'}
                     </p>
+                    {selectedProduct.detalle && (
+                      <p className="product-detail-meta">{selectedProduct.detalle}</p>
+                    )}
+                    <p className="product-detail-meta">
+                      Preparación: 4 a 6 días hábiles.
+                    </p>
                   </div>
 
 
                   <button
                     type="button"
                     className="add-to-cart-detail"
-                    disabled={
-                      selectedFabric?.colors?.length > 0 &&
-                      Number(selectedColor?.stock || 0) <= 0
-                    }
-                    onClick={() => {
-                      handleAddToCart({
-                        ...selectedProduct,
-                        image: selectedImage || selectedProduct.image,
-                        selectedFabric: selectedFabric?.name || '',
-                        selectedColor: selectedColor?.name || '',
-                      })
-                      setSelectedProduct(null)
-                    }}
+                    disabled={selectedMax <= 0}
+                    onClick={() => handleAddToCart(selectedProduct)}
                   >
                     {selectedFabric?.colors?.length > 0 &&
                       Number(selectedColor?.stock || 0) <= 0
-                      ? 'Color agotado'
-                      : 'Agregar al carrito'}
+                      ? 'Agotado'
+                      : selectedMax <= 0
+                        ? 'Ya está todo en tu carrito'
+                        : 'Agregar al carrito'}
                   </button>
 
                 </div>
@@ -760,51 +845,36 @@ function App() {
           </div>
 
           <div className="categories-grid">
-            {[
-              {
-                name: 'Gorros clínicos',
-                description: 'Diseños cómodos, únicos y llenos de color.',
-                category: 'Gorros clínicos',
-              },
-              {
-                name: 'Coleteros',
-                description: 'Pequeños detalles para darle estilo a tu día.',
-                category: 'Coleteros',
-              },
-              {
-                name: 'Accesorios',
-                description: 'Creaciones especiales hechas con dedicación.',
-                category: 'Accesorios',
-              },
-              {
-                name: 'Otros',
-                description: 'Descubre más creaciones de HuenuChile.',
-                category: 'Otros',
-              },
-            ].map((item) => (
-              <article className="category-card" key={item.category}>
-                <div className="category-image-placeholder">
-                  <span>Fotografía próximamente</span>
-                </div>
+            {shopCategories
+              .filter((category) => category !== 'Todos')
+              .map((category) => {
+                const productos = storeProducts.filter((p) => p.category === category)
+                const foto = productos.find((p) => p.image)?.image
 
-                <div className="category-card-info">
-                  <h3>{item.name}</h3>
-                  <p>{item.description}</p>
+                return (
+                  <article className="category-card" key={category}>
+                    <div className="category-image-placeholder">
+                      {foto ? (
+                        <img src={foto} alt={category} />
+                      ) : (
+                        <span>Fotografía próximamente</span>
+                      )}
+                    </div>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedCategory(item.category)
-                      document.getElementById('tienda')?.scrollIntoView({
-                        behavior: 'smooth',
-                      })
-                    }}
-                  >
-                    Explorar categoría →
-                  </button>
-                </div>
-              </article>
-            ))}
+                    <div className="category-card-info">
+                      <h3>{category}</h3>
+                      <p>
+                        {productos.length}{' '}
+                        {productos.length === 1 ? 'diseño hecho a mano' : 'diseños hechos a mano'}
+                      </p>
+
+                      <button type="button" onClick={() => goToCategory(category)}>
+                        Explorar categoría →
+                      </button>
+                    </div>
+                  </article>
+                )
+              })}
           </div>
         </section>
 
@@ -904,7 +974,7 @@ function App() {
                 en pequeñas colecciones para cuidar cada terminación.
               </p>
 
-              <a href="#contacto" className="story-link">
+              <a href={INSTAGRAM} target="_blank" rel="noreferrer" className="story-link">
                 CONOCE NUESTRA HISTORIA
                 <span>→</span>
               </a>
@@ -1001,7 +1071,12 @@ function App() {
               {
                 question: '¿Realizan envíos a todo Chile?',
                 answer:
-                  'Sí. Podrás recibir tu pedido mediante Bluexpress o Starken. El envío se paga al momento de recibirlo, según las condiciones del servicio.',
+                  'Sí. Podrás recibir tu pedido mediante Bluexpress o Starken. El envío es por pagar: lo pagas al courier al recibirlo.',
+              },
+              {
+                question: '¿Cómo puedo pagar?',
+                answer:
+                  'Con Webpay (tarjetas de débito, crédito y prepago) o por transferencia bancaria. Si eliges transferencia, te enviamos los datos por correo y tienes 24 horas para pagar.',
               },
               {
                 question: '¿Puedo pedir un diseño personalizado?',
@@ -1011,7 +1086,7 @@ function App() {
               {
                 question: '¿Cuánto demora la preparación?',
                 answer:
-                  'Los tiempos de preparación pueden variar según el producto y la disponibilidad. Te informaremos el plazo correspondiente al confirmar tu pedido.',
+                  'Cada pedido se prepara a mano en 4 a 6 días hábiles desde que se confirma el pago. Después se entrega a Bluexpress o Starken, o se coordina el retiro.',
               },
               {
                 question: '¿Cómo cuido mis productos?',
@@ -1064,15 +1139,26 @@ function App() {
                   id="newsletter-email"
                   type="email"
                   placeholder="tu@email.cl"
+                  value={newsletterEmail}
+                  onChange={(event) => {
+                    setNewsletterEmail(event.target.value)
+                    setNewsletterMessage('')
+                  }}
+                  onKeyDown={(event) => event.key === 'Enter' && handleNewsletter()}
                 />
 
-                <button type="button" disabled>
+                <button
+                  type="button"
+                  disabled={!newsletterEmail.trim()}
+                  onClick={handleNewsletter}
+                >
                   Suscribirme <span>→</span>
                 </button>
               </div>
 
               <small>
-                Sin spam. Solo cosas lindas. Podrás salir cuando quieras.
+                {newsletterMessage ||
+                  'Sin spam. Solo cosas lindas. Podrás salir cuando quieras.'}
               </small>
             </div>
           </div>
@@ -1101,19 +1187,19 @@ function App() {
         <div className="footer-column">
           <h3>Ayuda</h3>
           <a href="#como-comprar">Cómo comprar</a>
-          <a href="#envios">Envíos y entregas</a>
-          <a href="#cuidados">Cuidados</a>
+          <a href="#preguntas">Envíos y entregas</a>
           <a href="#preguntas">Preguntas frecuentes</a>
+          <a href="/admin">Acceso tienda</a>
         </div>
 
         <div className="footer-column">
           <h3>¿Tienes una idea especial?</h3>
           <p>Escríbenos y creemos algo juntas.</p>
-          <a href="#contacto">HABLEMOS →</a>
+          <a href={INSTAGRAM} target="_blank" rel="noreferrer">HABLEMOS →</a>
         </div>
 
         <div className="footer-bottom">
-          © 2025 HuenuChile. Hecho con cariño en Chile.
+          © {new Date().getFullYear()} HuenuChile. Hecho con cariño en Chile.
         </div>
       </footer>
     </>

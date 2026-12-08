@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/((?!assets/|carrusel/|logos/|pago-resultado\\.html|favicon\\.svg|icons\\.svg).*)", "destination": "/index.html" }
+  ]
+}

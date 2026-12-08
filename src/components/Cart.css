@@ -348,3 +348,11 @@
   color: #173b3a;
   font-weight: 700;
 }
+
+.cart-continue:disabled,
+.cart-quantity button:disabled,
+.cart-coupon button:disabled,
+.cart-coupon input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

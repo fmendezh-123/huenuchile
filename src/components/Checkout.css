@@ -374,3 +374,101 @@
     grid-column: 2;
   }
 }
+/* ---------- Pago, errores y pedido confirmado ---------- */
+.checkout-consent,
+.checkout-error,
+.checkout-card .checkout-total-row,
+.checkout-card .checkout-final-total,
+.order-transfer {
+  grid-column: 2;
+}
+
+.checkout-error {
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #fff0f6;
+  border: 1px solid #f9b8d4;
+  color: #b0175c;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.checkout-confirm:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.checkout-shipping-options label small.checkout-badge {
+  color: #10c9c2;
+  font-weight: 700;
+}
+
+.order-confirmed {
+  max-width: 1000px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 25px;
+  align-items: start;
+}
+
+.order-transfer {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+  margin: 10px 0 0;
+  padding: 16px;
+  border-radius: 12px;
+  background: #f6fbfa;
+  font-size: 14px;
+}
+
+.order-transfer dt {
+  color: #647b7b;
+}
+
+.order-transfer dd {
+  margin: 0;
+  color: #173b3a;
+  font-weight: 600;
+  word-break: break-word;
+}
+
+.order-confirmed-actions {
+  max-width: 320px;
+  margin: 35px auto 0;
+}
+
+@media (max-width: 600px) {
+  .checkout-consent,
+  .checkout-error,
+  .checkout-card .checkout-total-row,
+  .checkout-card .checkout-final-total,
+  .order-transfer {
+    grid-column: 1 / -1;
+  }
+
+  .order-confirmed {
+    grid-template-columns: 1fr;
+  }
+}
+
+.checkout-consent {
+  margin-top: 14px;
+}
+
+.checkout-consent label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: #3d5a59;
+  font-size: 13px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.checkout-consent input {
+  margin-top: 2px;
+  accent-color: #10c9c2;
+}

@@ -1579,3 +1579,272 @@
 .admin-view-order:hover {
   background: #10c9c2;
 }
+/* =========================================================
+   Panel conectado a Firebase: login, avisos, formularios
+   ========================================================= */
+.admin-login-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 30px 16px;
+  background: linear-gradient(145deg, #f8fdfd, #e8fbf9);
+}
+
+.admin-login-card {
+  width: min(420px, 100%);
+  display: grid;
+  gap: 14px;
+  padding: 36px 32px;
+  background: #fff;
+  border: 1px solid #d5e9e7;
+  border-radius: 20px;
+  box-shadow: 0 18px 40px rgba(16, 201, 194, 0.12);
+  text-align: center;
+}
+
+.admin-login-card img { width: 90px; margin: 0 auto; }
+.admin-login-card h1 { margin: 0; color: #10c9c2; font-family: 'Playfair Display', serif; }
+.admin-login-card p { margin: 0; color: #647b7b; font-size: 14px; }
+
+.admin-login-card label {
+  display: grid;
+  gap: 6px;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 700;
+  color: #173b3a;
+}
+
+.admin-login-card input {
+  padding: 12px 14px;
+  border: 1px solid #cfe5e3;
+  border-radius: 10px;
+  font-size: 15px;
+}
+
+.admin-login-submit {
+  min-height: 48px;
+  border: none;
+  border-radius: 10px;
+  background: #f43f91;
+  color: #fff;
+  font-weight: 800;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.admin-login-submit:disabled { opacity: 0.6; cursor: wait; }
+
+.admin-login-link {
+  border: none;
+  background: none;
+  color: #647b7b;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.admin-login-error,
+.admin-login-ok {
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13px !important;
+}
+
+.admin-login-error { background: #fff0f6; color: #b0175c !important; }
+.admin-login-ok { background: #eafaf6; color: #12756f !important; }
+.admin-login-loading { color: #647b7b; }
+
+.admin-capitalize { text-transform: capitalize; }
+
+.admin-refresh {
+  padding: 9px 14px;
+  border: 1px solid #cfe5e3;
+  border-radius: 999px;
+  background: #fff;
+  color: #173b3a;
+  font-size: 13px !important;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-error-box {
+  margin-bottom: 20px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #fff0f6;
+  border: 1px solid #f9b8d4;
+  color: #b0175c;
+}
+
+.admin-error-box button { margin-left: 8px; }
+
+.admin-loading,
+.admin-empty {
+  padding: 24px;
+  color: #647b7b;
+  text-align: center;
+}
+
+.admin-muted {
+  display: block;
+  margin-top: 3px;
+  color: #7b9190;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.admin-text-alert { color: #d6336c; font-weight: 700; }
+
+.admin-toast {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 1000;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: #173b3a;
+  color: #fff;
+  font-size: 14px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+}
+
+.admin-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.admin-filters button {
+  padding: 8px 12px;
+  border: 1px solid #cfe5e3;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.admin-filters button.active { background: #10c9c2; border-color: #10c9c2; color: #fff; }
+
+.admin-filters input {
+  flex: 1 1 240px;
+  padding: 9px 12px;
+  border: 1px solid #cfe5e3;
+  border-radius: 999px;
+}
+
+.admin-orders-row select {
+  padding: 7px 8px;
+  border: 1px solid #cfe5e3;
+  border-radius: 8px;
+  font-size: 12px;
+  background: #fff;
+}
+
+.admin-orders-row select.estado-pendiente { background: #fff8e6; }
+.admin-orders-row select.estado-pagado { background: #fff0f6; font-weight: 700; }
+.admin-orders-row select.estado-enviado { background: #eaf4ff; }
+.admin-orders-row select.estado-entregado { background: #eafaf6; }
+.admin-orders-row select.estado-cancelado { background: #f2f2f2; color: #888; }
+
+.admin-order-status.estado-pagado { background: #fff0f6; color: #c2185b; }
+.admin-order-status.estado-cancelado { background: #f2f2f2; color: #888; }
+
+.admin-favorite-image img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+
+.admin-field-wide { grid-column: 1 / -1; }
+
+.admin-checks { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
+.admin-checks label { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+
+.admin-form-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+.admin-secondary {
+  padding: 12px 18px;
+  border: 1px solid #cfe5e3;
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.admin-products-list .admin-product-row {
+  grid-template-columns: 55px 1.6fr 1fr auto auto;
+}
+
+.admin-product-row.is-hidden { opacity: 0.55; }
+
+.admin-colors {
+  margin-top: 10px;
+  padding: 20px;
+  border: 1px dashed #bfe3e0;
+  border-radius: 14px;
+  background: #f8fdfd;
+}
+
+.admin-colors h3 { margin: 0 0 4px; color: #10c9c2; }
+
+.admin-color-row {
+  display: grid;
+  grid-template-columns: 44px 1fr 110px auto auto;
+  gap: 10px;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.admin-color-new { grid-template-columns: 44px 1fr 110px auto; }
+
+.admin-color-row input[type='color'] {
+  width: 40px;
+  height: 36px;
+  padding: 2px;
+  border: 1px solid #cfe5e3;
+  border-radius: 8px;
+}
+
+.admin-color-row input[type='text'],
+.admin-color-row input[type='number'] {
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid #cfe5e3;
+  border-radius: 8px;
+}
+
+.admin-color-row label { display: grid; gap: 2px; font-size: 11px; color: #647b7b; }
+
+.admin-color-row button {
+  padding: 9px 12px;
+  border: 1px solid #10c9c2;
+  border-radius: 8px;
+  background: #fff;
+  color: #0d9f99;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-color-row button:disabled { opacity: 0.45; cursor: not-allowed; }
+.admin-color-row .admin-danger { border-color: #f4a3c4; color: #c2185b; }
+
+@media (max-width: 700px) {
+  .admin-color-row,
+  .admin-color-new { grid-template-columns: 44px 1fr; }
+  .admin-products-list .admin-product-row { grid-template-columns: 55px 1fr; }
+}
+
+.admin-topbar-actions .admin-refresh {
+  width: auto;
+  height: auto;
+  min-width: 0;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.admin-product-field textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #cfe5e3;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  resize: vertical;
+}

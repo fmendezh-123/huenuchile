@@ -12,7 +12,7 @@
 import { initializeApp, getApps } from "firebase/app";
 import {
   getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, query, where,
-  orderBy, limit, runTransaction, serverTimestamp, Timestamp, increment,
+  orderBy, limit, runTransaction, serverTimestamp, Timestamp, increment, deleteField, deleteDoc,
 } from "firebase/firestore";
 import {
   getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
@@ -408,6 +408,11 @@ export async function adminCambiarStock(productoId, colorId, { nombre, hex = "",
   });
 }
 
+/** Quita un color del producto (y su stock). */
+export async function adminQuitarColor(productoId, colorId) {
+  await updateDoc(doc(db, "productos", productoId), { [`variantes.${colorId}`]: deleteField() });
+}
+
 /** Todos los productos, también los ocultos. */
 export async function adminListarProductos() {
   return (await getDocs(collection(db, "productos"))).docs.map(conId).map(conStock)
@@ -429,6 +434,10 @@ export async function adminGuardarCupon({ codigo, porcentajeDescuento, fechaExpi
   if (!(pct > 0 && pct <= 100)) throw new Error("El descuento debe ser entre 1 y 100.");
   await setDoc(doc(db, "cupones", codigo), { codigo, porcentajeDescuento: pct, activo: !!activo,
     fechaExpiracion: fechaExpiracion ? Timestamp.fromDate(new Date(fechaExpiracion)) : null });
+}
+
+export async function adminBorrarCupon(codigo) {
+  await deleteDoc(doc(db, "cupones", String(codigo || "").trim().toUpperCase()));
 }
 
 export async function adminListarSuscriptores() {

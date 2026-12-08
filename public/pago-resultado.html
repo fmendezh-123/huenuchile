@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Huenu · Resultado del pago</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 520px; margin: 48px auto; padding: 0 16px; color: #333; text-align: center; }
+    h1 { color: #8a3a5c; } a { color: #8a3a5c; }
+  </style>
+</head>
+<body>
+  <h1 id="titulo">Revisando tu pago…</h1>
+  <p id="texto"></p>
+  <p><a href="./">Volver a la tienda</a></p>
+  <script>
+    // Webpay (a través del servidor de Vercel) llega aquí con ?pedido=ID&estado=...
+    const q = new URLSearchParams(location.search);
+    const pedido = q.get("pedido") || "";
+    const mensajes = {
+      pagado:    ["¡Pago aprobado!", `Tu pedido ${pedido} está pagado. Doña Marlene lo prepara en 4 a 6 días hábiles. Te enviamos un correo con el detalle.`],
+      rechazado: ["El pago fue rechazado", "El banco no aprobó el pago. Tu pedido se anuló; puedes intentarlo de nuevo o pagar por transferencia."],
+      anulado:   ["Pago anulado", "Cancelaste el pago o se acabó el tiempo. Tu pedido se anuló; puedes hacerlo de nuevo."],
+      error:     ["Hubo un problema", "No pudimos confirmar el pago. Si se cobró, escríbenos con tu número de pedido."],
+    };
+    const [t, x] = mensajes[q.get("estado")] || mensajes.error;
+    document.getElementById("titulo").textContent = t;
+    document.getElementById("texto").textContent = x;
+    if (q.get("estado") === "pagado") localStorage.removeItem("huenu-carrito");
+  </script>
+</body>
+</html>
