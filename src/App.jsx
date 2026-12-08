@@ -203,6 +203,17 @@ function App() {
   const [selectedColor, setSelectedColor] = useState(null)
   const [selectedImage, setSelectedImage] = useState('')
   const [selectedQuantity, setSelectedQuantity] = useState(1)
+  useEffect(() => {
+    if (!selectedProduct) return
+    const cerrarConEsc = (event) => event.key === 'Escape' && setSelectedProduct(null)
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', cerrarConEsc)
+    return () => {
+      document.body.style.overflow = ''
+      window.removeEventListener('keydown', cerrarConEsc)
+    }
+  }, [selectedProduct])
+
   const handleOpenProduct = (product) => {
     const firstFabric = product.fabrics?.[0] || null
     const firstColor =
@@ -669,7 +680,16 @@ function App() {
           </div>
 
           {selectedProduct && (
-            <div className="product-detail">
+            <div
+              className="product-detail-overlay"
+              onClick={() => setSelectedProduct(null)}
+            >
+            <div
+              className="product-detail"
+              role="dialog"
+              aria-modal="true"
+              onClick={(event) => event.stopPropagation()}
+            >
               <button
                 type="button"
                 onClick={() => setSelectedProduct(null)}
@@ -831,6 +851,7 @@ function App() {
 
                 </div>
               </div>
+            </div>
             </div>
           )}
 

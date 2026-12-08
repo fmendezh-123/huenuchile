@@ -1957,3 +1957,22 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* Ficha de producto como ventana encima de la tienda */
+.product-detail-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  overflow-y: auto;
+  padding: 30px 16px;
+  background: rgba(23, 59, 58, 0.45);
+}
+
+.product-detail-overlay .product-detail {
+  margin: 0 auto;
+}
+
+@media (max-width: 600px) {
+  .product-detail-overlay { padding: 12px 8px; }
+  .product-detail-overlay .product-detail { padding: 20px 16px; }
+}
