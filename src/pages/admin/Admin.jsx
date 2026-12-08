@@ -983,6 +983,9 @@ function Productos({ productos, categorias, nombreCategoria, recargar, avisar })
 
           <div className="admin-product-field admin-field-wide">
             <label>Fotos (un link por línea)</label>
+            <small className="admin-muted">
+              Para fotos nuevas, envíalas al equipo: las subimos y te pasamos el link para pegarlo aquí.
+            </small>
             <textarea
               rows={3}
               value={form.imagenes}
