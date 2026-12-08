@@ -384,6 +384,13 @@ export async function adminCancelarPedido(pedidoId) {
   });
 }
 
+/** Reembolsa en Webpay un pedido pagado (todo, o parte si se indica monto). Solo admin.
+ *  Si se reembolsa el total, el pedido se cancela y el stock vuelve. */
+export async function adminReembolsarWebpay(pedidoId, monto) {
+  exigirSesion();
+  return llamarServidor("/api/reembolsar-pago", { pedidoId, monto: monto ?? null });
+}
+
 /** Cancela los pedidos pendientes que ya vencieron (15 min Webpay/MercadoPago, 24 h transferencia).
  *  Llamar al abrir el panel. Devuelve cuántos canceló. */
 export async function adminLiberarVencidos() {

@@ -146,12 +146,13 @@ async function crearPedido(datos, usuarioId = null) {
   });
 }
 
-/** Cancela un pedido pendiente y devuelve su stock (pago anulado, rechazado o vencido). */
-async function cancelarYDevolverStock(pedidoId, motivo) {
+/** Cancela un pedido (por defecto solo si está pendiente) y devuelve su stock
+ *  (pago anulado, rechazado, vencido o reembolsado completo). */
+async function cancelarYDevolverStock(pedidoId, motivo, estadosPermitidos = ["pendiente"]) {
   return db.runTransaction(async (tx) => {
     const ref = db.doc(`pedidos/${pedidoId}`);
     const pd = await tx.get(ref);
-    if (!pd.exists || pd.data().estado !== "pendiente") return false;
+    if (!pd.exists || !estadosPermitidos.includes(pd.data().estado)) return false;
     const pedido = pd.data();
     const ids = [...new Set(pedido.items.map((i) => i.productoId))];
     const prods = [];

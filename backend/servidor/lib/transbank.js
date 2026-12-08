@@ -31,4 +31,8 @@ const confirmarTransaccion = (token) => llamar("PUT", "/" + encodeURIComponent(t
 /** Consulta el estado sin confirmar. */
 const estadoTransaccion = (token) => llamar("GET", "/" + encodeURIComponent(token));
 
-module.exports = { ambiente, crearTransaccion, confirmarTransaccion, estadoTransaccion };
+/** Reembolsa (anula) todo o parte de una transacción pagada. Devuelve { type: "REVERSED"|"NULLIFIED", ... }. */
+const reembolsarTransaccion = (token, monto) =>
+  llamar("POST", "/" + encodeURIComponent(token) + "/refunds", { amount: monto });
+
+module.exports = { ambiente, crearTransaccion, confirmarTransaccion, estadoTransaccion, reembolsarTransaccion };

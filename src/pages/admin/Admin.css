@@ -1848,3 +1848,28 @@
   font-size: 14px;
   resize: vertical;
 }
+
+.admin-token { word-break: break-all; font-size: 11px; }
+
+.admin-link-button {
+  border: none;
+  background: none;
+  color: #0d9f99;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.admin-refund-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+
+.admin-refund-actions button {
+  padding: 9px 14px;
+  border: 1px solid #f4a3c4;
+  border-radius: 8px;
+  background: #fff5f9;
+  color: #c2185b;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-refund-actions button:disabled { opacity: 0.5; cursor: wait; }

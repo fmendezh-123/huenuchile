@@ -396,6 +396,8 @@ function AdminPanel({ usuario }) {
             <DetallePedido
               pedido={pedidos.find((p) => p.id === pedidoAbierto.id) || pedidoAbierto}
               cerrar={() => setPedidoAbierto(null)}
+              recargar={cargar}
+              avisar={avisar}
             />
           )}
         </section>
@@ -667,9 +669,39 @@ function Pedidos({ pedidos, abrirPedido, recargar, avisar }) {
   )
 }
 
-function DetallePedido({ pedido, cerrar }) {
+function DetallePedido({ pedido, cerrar, recargar, avisar }) {
   const c = pedido.cliente || {}
   const d = c.direccion || {}
+  const [reembolsando, setReembolsando] = useState(false)
+  const reembolsado = pedido.montoReembolsado || 0
+  const restante = (pedido.total || 0) - reembolsado
+  const puedeReembolsar =
+    pedido.metodoPago === 'webpay' &&
+    pedido.referenciaPago &&
+    ['pagado', 'enviado', 'entregado'].includes(pedido.estado) &&
+    restante > 0
+
+  const reembolsar = async (parcial) => {
+    let monto = null
+    if (parcial) {
+      const texto = window.prompt(`¿Cuánto reembolsar? (máximo ${pesos(restante)})`, '')
+      if (texto === null) return
+      monto = Math.round(Number(String(texto).replace(/[^0-9]/g, '')))
+      if (!(monto > 0 && monto <= restante)) return alert(`Escribe un monto entre $1 y ${pesos(restante)}.`)
+    } else if (!window.confirm(`¿Reembolsar ${pesos(restante)} completos? El pedido se cancela y los productos vuelven al stock.`)) {
+      return
+    }
+    setReembolsando(true)
+    try {
+      const r = await api.adminReembolsarWebpay(pedido.id, monto)
+      avisar(`Reembolso de ${pesos(r.monto)} hecho en Webpay.`)
+      await recargar()
+    } catch (e) {
+      alert(mensajeError(e))
+    } finally {
+      setReembolsando(false)
+    }
+  }
   return (
     <div className="admin-modal-overlay" onClick={cerrar}>
       <div className="admin-order-modal" onClick={(e) => e.stopPropagation()}>
@@ -721,7 +753,39 @@ function DetallePedido({ pedido, cerrar }) {
           )}
           <p><strong>Total:</strong> {pesos(pedido.total)}</p>
           <p><strong>Método:</strong> {PAGOS[pedido.metodoPago] || pedido.metodoPago}</p>
-          {pedido.referenciaPago && <p><strong>Referencia:</strong> <code>{pedido.referenciaPago}</code></p>}
+          {pedido.referenciaPago && (
+            <p>
+              <strong>Token Webpay:</strong> <code className="admin-token">{pedido.referenciaPago}</code>{' '}
+              <button
+                type="button"
+                className="admin-link-button"
+                onClick={() => navigator.clipboard?.writeText(pedido.referenciaPago).then(() => avisar('Token copiado.'))}
+              >
+                Copiar
+              </button>
+            </p>
+          )}
+          {pedido.pagoWebpay?.codigoAutorizacion && (
+            <p><strong>Autorización:</strong> {pedido.pagoWebpay.codigoAutorizacion} {pedido.pagoWebpay.tarjeta}</p>
+          )}
+          {reembolsado > 0 && (
+            <p><strong>Reembolsado:</strong> {pesos(reembolsado)} de {pesos(pedido.total)}</p>
+          )}
+          {(pedido.reembolsos || []).map((r, n) => (
+            <p key={n} className="admin-muted">
+              Reembolso {pesos(r.monto)} · {r.tipo === 'REVERSED' ? 'reversa' : 'anulación'} · {fechaCorta(r.fecha)}
+            </p>
+          ))}
+          {puedeReembolsar && (
+            <div className="admin-refund-actions">
+              <button type="button" onClick={() => reembolsar(false)} disabled={reembolsando}>
+                Reembolsar todo ({pesos(restante)})
+              </button>
+              <button type="button" onClick={() => reembolsar(true)} disabled={reembolsando}>
+                Reembolsar una parte
+              </button>
+            </div>
+          )}
           <p><strong>Estado:</strong> {ESTADOS[pedido.estado] || pedido.estado}</p>
           <p><strong>Creado:</strong> {fechaCorta(pedido.creadoEn)}</p>
           {pedido.estado === 'pendiente' && <p><strong>Vence:</strong> {fechaCorta(pedido.venceEn)}</p>}
