@@ -1976,3 +1976,16 @@
   .product-detail-overlay { padding: 12px 8px; }
   .product-detail-overlay .product-detail { padding: 20px 16px; }
 }
+
+/* Buscador de la tienda */
+.shop-search { display: flex; justify-content: center; margin: 0 auto 22px; max-width: 520px; padding: 0 16px; }
+.shop-search input {
+  width: 100%;
+  padding: 12px 18px;
+  border: 1px solid #d6e6e5;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 15px;
+  background: #fff;
+}
+.shop-search input:focus { outline: 2px solid #12c6be; border-color: transparent; }

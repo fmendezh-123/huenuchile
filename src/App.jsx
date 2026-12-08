@@ -79,6 +79,13 @@ function App() {
   const [activeSlide, setActiveSlide] = useState(0)
   const [productCarouselIndexes, setProductCarouselIndexes] = useState({})
   const [selectedCategory, setSelectedCategory] = useState('Todos')
+  const [searchText, setSearchText] = useState('')
+  const sinTildes = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const abrirBuscador = () => {
+    setSelectedCategory('Todos')
+    document.getElementById('tienda')?.scrollIntoView({ behavior: 'smooth' })
+    setTimeout(() => document.getElementById('buscar-productos')?.focus(), 400)
+  }
   const [showCart, setShowCart] = useState(false)
   const [showCheckout, setShowCheckout] = useState(false)
   const [openFaq, setOpenFaq] = useState(0)
@@ -452,7 +459,7 @@ function App() {
         </nav>
 
         <div className="header-actions">
-          <button aria-label="Buscar">⌕</button>
+          <button type="button" aria-label="Buscar productos" onClick={abrirBuscador}>⌕</button>
           <a href={INSTAGRAM} target="_blank" rel="noreferrer">◎ <span>Síguenos</span></a>
           <button
             type="button"
@@ -578,16 +585,35 @@ function App() {
             )}
           </div>
 
+          <div className="shop-search">
+            <input
+              id="buscar-productos"
+              type="search"
+              placeholder="Buscar por nombre, tela o categoría…"
+              value={searchText}
+              onChange={(event) => setSearchText(event.target.value)}
+              aria-label="Buscar productos"
+            />
+          </div>
+
           {loadingProducts && (
             <p className="shop-status">Cargando productos…</p>
+          )}
+
+          {!loadingProducts && searchText.trim() &&
+            !storeProducts.some((product) =>
+              sinTildes(`${product.name} ${product.tela} ${product.category}`).includes(sinTildes(searchText.trim()))) && (
+            <p className="shop-status">No encontramos productos para “{searchText.trim()}”.</p>
           )}
 
           <div className="product-grid">
             {storeProducts
               .filter(
                 (product) =>
-                  selectedCategory === 'Todos' ||
-                  product.category === selectedCategory,
+                  (selectedCategory === 'Todos' ||
+                    product.category === selectedCategory) &&
+                  sinTildes(`${product.name} ${product.tela} ${product.category}`)
+                    .includes(sinTildes(searchText.trim())),
               )
               .map((product) => (
                 <article className="product-card" key={product.id}>
