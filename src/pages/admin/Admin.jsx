@@ -187,7 +187,7 @@ function AdminLogin() {
             autoComplete="username"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="admin@huenu.cl"
+            placeholder="Escribe tu correo"
           />
         </label>
 
