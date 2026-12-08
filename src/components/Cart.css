@@ -331,3 +331,20 @@
     margin-bottom: -30px;
   }
 }
+
+
+/* INFORMACIÓN DE TELA Y COLOR EN EL CARRITO */
+
+.cart-variant {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 7px 0 !important;
+  color: #647b7b;
+  font-size: 13px !important;
+}
+
+.cart-variant strong {
+  color: #173b3a;
+  font-weight: 700;
+}

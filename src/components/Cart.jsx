@@ -1,65 +1,131 @@
 import { useState } from 'react'
 import './Cart.css'
+import * as api from '../services/huenu-api.js'
 
-const initialProducts = [
-  {
-    id: 1,
-    name: 'Gorro Jardín Menta',
-    category: 'GORROS CLÍNICOS',
-    price: 9990,
-    quantity: 1,
-  },
-  {
-    id: 2,
-    name: 'Pack Pastel',
-    category: 'SCRUNCHIES',
-    price: 6990,
-    quantity: 1,
-  },
-]
 
-function Cart({ onBack, onContinue }) {
-  const [products, setProducts] = useState(initialProducts)
-  const [coupon, setCoupon] = useState('')
-  const [discountApplied, setDiscountApplied] = useState(false)
+function Cart({ onBack, onContinue, initialData, onCartChange }) {
+  const [products, setProducts] = useState(() =>
+    Array.isArray(initialData?.products)
+      ? initialData.products
+      : []
+  )
+  const [coupon, setCoupon] = useState(
+    initialData?.promotionCode || ''
+  )
+  const [discountApplied, setDiscountApplied] = useState(
+    initialData?.discount > 0
+  )
   const [message, setMessage] = useState('')
+  const savedPromotions = JSON.parse(
+    localStorage.getItem('huenu_promotions') || '[]'
+  )
+  const [appliedPromotion, setAppliedPromotion] = useState(() =>
+    savedPromotions.find(
+      item => item.code.toUpperCase() === initialData?.promotionCode?.toUpperCase()
+    ) || null
+  )
 
   const subtotal = products.reduce(
     (total, product) => total + product.price * product.quantity,
     0,
   )
 
-  const discount = discountApplied ? subtotal * 0.1 : 0
+  const discount = appliedPromotion
+    ? appliedPromotion.discountType === 'percentage'
+      ? subtotal * (appliedPromotion.discountValue / 100)
+      : Math.min(appliedPromotion.discountValue, subtotal)
+    : 0
+
   const total = subtotal - discount
 
-  const updateQuantity = (id, amount) => {
-    setProducts((current) =>
-      current.map((product) =>
-        product.id === id
-          ? {
-              ...product,
-              quantity: Math.max(1, product.quantity + amount),
-            }
-          : product,
-      ),
-    )
+
+
+  const updateQuantity = (productToUpdate, amount) => {
+    setProducts((current) => {
+      const currentProduct = current.find(
+        (product) =>
+          product.id === productToUpdate.id &&
+          product.selectedFabric === productToUpdate.selectedFabric &&
+          product.selectedColor === productToUpdate.selectedColor
+      )
+
+      if (!currentProduct) return current
+
+      const newQuantity = currentProduct.quantity + amount
+
+      if (newQuantity < 1) return current
+
+      const updatedProducts = current
+        .map((product) =>
+          product.id === productToUpdate.id &&
+            product.selectedFabric === productToUpdate.selectedFabric &&
+            product.selectedColor === productToUpdate.selectedColor
+            ? { ...product, quantity: newQuantity }
+            : product
+        )
+        .filter((product) => product.quantity > 0)
+
+      setMessage('')
+      onCartChange(updatedProducts)
+
+      return updatedProducts
+    })
   }
 
-  const removeProduct = (id) => {
-    setProducts((current) =>
-      current.filter((product) => product.id !== id),
-    )
+
+
+  const removeProduct = (productToRemove) => {
+    setProducts((current) => {
+      const updatedProducts = current.filter(
+        (product) =>
+          !(
+            product.id === productToRemove.id &&
+            product.selectedFabric === productToRemove.selectedFabric &&
+            product.selectedColor === productToRemove.selectedColor
+          )
+      )
+
+      onCartChange(updatedProducts)
+
+      return updatedProducts
+    })
   }
 
-  const applyCoupon = () => {
-    if (coupon.trim().toUpperCase() === 'HUENU10') {
-      setDiscountApplied(true)
-      setMessage('¡Cupón aplicado! Tienes un 10% de descuento.')
-    } else {
-      setDiscountApplied(false)
-      setMessage('El código ingresado no es válido.')
+
+  const applyCoupon = async () => {
+  const code = coupon.trim().toUpperCase()
+
+  if (!code) {
+    setMessage('Ingresa un código de descuento.')
+    return
+  }
+
+  try {
+    setMessage('Validando cupón...')
+
+    const resultado = await api.validarCupon(code)
+
+    const promotion = {
+      code: resultado.codigo,
+      discountType: 'percentage',
+      discountValue: resultado.porcentaje,
+      active: true
     }
+
+    setAppliedPromotion(promotion)
+    setDiscountApplied(true)
+
+    setMessage(
+      `¡Cupón aplicado! Tienes ${resultado.porcentaje}% de descuento.`
+    )
+
+  } catch (error) {
+    setAppliedPromotion(null)
+    setDiscountApplied(false)
+
+    setMessage(error.message || 'El cupón no es válido.')
   }
+}
 
   const formatPrice = (price) =>
     `$${Math.round(price).toLocaleString('es-CL')}`
@@ -88,9 +154,16 @@ function Cart({ onBack, onContinue }) {
         <>
           <section className="cart-products">
             {products.map((product) => (
-              <article className="cart-product" key={product.id}>
+              <article className="cart-product" key={`${product.id}-${product.selectedFabric || 'sin-tela'}-${product.selectedColor || 'sin-color'}`}>
                 <div className="cart-product-image">
-                  <span>Fotografía próximamente</span>
+                  {product.image ? (
+                    <img
+                      src={product.image}
+                      alt={product.name}
+                    />
+                  ) : (
+                    <span>Sin imagen</span>
+                  )}
                 </div>
 
                 <div className="cart-product-info">
@@ -98,13 +171,27 @@ function Cart({ onBack, onContinue }) {
                     {product.category}
                   </span>
 
+
                   <h3>{product.name}</h3>
+
+                  {product.selectedFabric && (
+                    <p className="cart-variant">
+                      <strong>Tela:</strong> {product.selectedFabric}
+                    </p>
+                  )}
+
+                  {product.selectedColor && (
+                    <p className="cart-variant">
+                      <strong>Color:</strong> {product.selectedColor}
+                    </p>
+                  )}
 
                   <p>Preparación y despacho sujetos a confirmación.</p>
 
+
                   <button
                     className="cart-remove"
-                    onClick={() => removeProduct(product.id)}
+                    onClick={() => removeProduct(product)}
                   >
                     Eliminar
                   </button>
@@ -112,7 +199,7 @@ function Cart({ onBack, onContinue }) {
 
                 <div className="cart-quantity">
                   <button
-                    onClick={() => updateQuantity(product.id, -1)}
+                    onClick={() => updateQuantity(product, -1)}
                     aria-label="Disminuir cantidad"
                   >
                     −
@@ -121,7 +208,7 @@ function Cart({ onBack, onContinue }) {
                   <span>{product.quantity}</span>
 
                   <button
-                    onClick={() => updateQuantity(product.id, 1)}
+                    onClick={() => updateQuantity(product, 1)}
                     aria-label="Aumentar cantidad"
                   >
                     +
@@ -168,9 +255,16 @@ function Cart({ onBack, onContinue }) {
               </p>
             )}
 
-            {discountApplied && (
+            {appliedPromotion && (
               <div className="cart-summary-row">
-                <span>Descuento (10%)</span>
+                <span>
+                  Descuento (
+                  {appliedPromotion.discountType === 'percentage'
+                    ? `${appliedPromotion.discountValue}%`
+                    : `$${appliedPromotion.discountValue.toLocaleString('es-CL')}`}
+                  )
+                </span>
+
                 <strong>-{formatPrice(discount)}</strong>
               </div>
             )}
@@ -187,7 +281,15 @@ function Cart({ onBack, onContinue }) {
 
             <button
               className="cart-continue"
-              onClick={onContinue}
+              onClick={() => {
+                onContinue({
+                  products,
+                  subtotal,
+                  discount,
+                  total,
+                  promotionCode: appliedPromotion?.code || null,
+                })
+              }}
             >
               Continuar con la compra
             </button>
@@ -221,7 +323,7 @@ function Cart({ onBack, onContinue }) {
         </div>
       </section>
 
-            <footer className="main-footer">
+      <footer className="main-footer">
         <div className="footer-brand">
           <img
             src="/logos/Búho Huenu Turquesa.png"

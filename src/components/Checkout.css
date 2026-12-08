@@ -1,0 +1,376 @@
+
+.checkout-page {
+  min-height: 100vh;
+  padding: 55px 6%;
+  background: #f6fbfa;
+  color: #173b3a;
+}
+
+.checkout-back {
+  border: none;
+  background: transparent;
+  color: #647b7b;
+  font-size: 14px;
+  cursor: pointer;
+  margin-bottom: 35px;
+}
+
+.checkout-heading {
+  text-align: center;
+  margin: 0 auto 45px;
+}
+
+.checkout-eyebrow {
+  color: #f43f91;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.checkout-heading h1 {
+  color: #10c9c2;
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(40px, 5vw, 68px);
+  margin: 15px 0;
+}
+
+.checkout-heading p {
+  color: #647b7b;
+  font-size: 14px;
+}
+
+.checkout-layout {
+  max-width: 1250px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(300px, 0.8fr);
+  gap: 30px;
+  align-items: start;
+}
+
+.checkout-form {
+  display: grid;
+  gap: 25px;
+}
+
+.checkout-card,
+.checkout-order {
+  padding: 32px;
+  background: white;
+  border: 1px solid #d5e9e7;
+  border-radius: 18px;
+}
+
+.checkout-card {
+  display: grid;
+  grid-template-columns: 42px 1fr;
+  gap: 8px 15px;
+}
+
+.checkout-number {
+  grid-row: span 2;
+  color: #f43f91;
+  font-family: 'Playfair Display', serif;
+  font-size: 28px;
+  font-weight: bold;
+}
+
+.checkout-card h2,
+.checkout-order h2 {
+  color: #10c9c2;
+  font-family: 'Playfair Display', serif;
+  font-size: 25px;
+  margin: 0 0 7px;
+}
+
+.checkout-card > div:nth-child(2) p {
+  color: #647b7b;
+  font-size: 13px;
+}
+
+.checkout-fields {
+  grid-column: 2;
+  display: grid;
+  gap: 16px;
+  margin-top: 15px;
+}
+
+.checkout-fields label {
+  display: grid;
+  gap: 7px;
+  color: #173b3a;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.checkout-fields input {
+  width: 100%;
+  padding: 13px 14px;
+  border: 1px solid #d5e9e7;
+  border-radius: 9px;
+  outline-color: #10c9c2;
+  color: #173b3a;
+  font: inherit;
+  font-weight: 400;
+  box-sizing: border-box;
+}
+
+.checkout-fields input:focus {
+  border-color: #10c9c2;
+}
+
+.checkout-guest {
+  grid-column: 2;
+  margin-top: 10px;
+  padding: 13px;
+  border-radius: 9px;
+  background: #e8f9f8;
+  color: #52716f;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.checkout-shipping-options {
+  grid-column: 2;
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.checkout-shipping-options label {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 16px;
+  border: 1px solid #d5e9e7;
+  border-radius: 11px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.checkout-shipping-options label.selected {
+  border: 2px solid #10c9c2;
+  background: #e8f9f8;
+}
+
+.checkout-shipping-options input {
+  accent-color: #10c9c2;
+  width: 17px;
+  height: 17px;
+}
+
+.checkout-shipping-options label span {
+  display: grid;
+  gap: 5px;
+}
+
+.checkout-shipping-options strong {
+  font-size: 13px;
+}
+
+.checkout-shipping-options small {
+  color: #647b7b;
+  font-size: 11px;
+}
+
+.checkout-order {
+  position: sticky;
+  top: 25px;
+  background: #fff0f6;
+  border-color: #ffc5df;
+}
+
+.checkout-order h2 {
+  margin: 13px 0 25px;
+}
+
+.checkout-product,
+.checkout-total-row,
+.checkout-final-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 17px 0;
+  font-size: 12px;
+}
+
+.checkout-product {
+  padding-bottom: 15px;
+  border-bottom: 1px solid #ffc5df;
+}
+
+.checkout-product > div {
+  display: grid;
+  gap: 6px;
+}
+
+.checkout-product small {
+  color: #647b7b;
+}
+
+.checkout-product > strong {
+  white-space: nowrap;
+}
+
+.checkout-total-row strong {
+  white-space: nowrap;
+}
+
+.checkout-final-total {
+  padding-top: 20px;
+  border-top: 1px solid #e9b5ce;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.checkout-note {
+  color: #647b7b;
+  font-size: 11px;
+  line-height: 1.6;
+  margin: 20px 0;
+}
+
+.checkout-confirm {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px;
+  border: none;
+  border-radius: 10px;
+  background: #f43f91;
+  color: #173b3a;
+  font-weight: 800;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.checkout-confirm:hover {
+  background: #10c9c2;
+}
+
+.checkout-footer {
+  margin: 60px auto 0;
+  text-align: center;
+}
+
+.checkout-footer img {
+  width: 85px;
+  height: auto;
+  object-fit: contain;
+}
+
+.checkout-footer p {
+  color: #647b7b;
+  font-size: 12px;
+}
+
+@media (max-width: 850px) {
+  .checkout-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .checkout-order {
+    position: static;
+  }
+}
+
+@media (max-width: 600px) {
+  .checkout-page {
+    padding: 30px 5%;
+  }
+
+  .checkout-card,
+  .checkout-order {
+    padding: 22px 17px;
+  }
+
+  .checkout-card {
+    grid-template-columns: 30px 1fr;
+    gap: 8px 10px;
+  }
+
+  .checkout-number {
+    font-size: 22px;
+  }
+
+  .checkout-fields,
+  .checkout-shipping-options,
+  .checkout-guest {
+    grid-column: 1 / -1;
+  }
+
+  .checkout-card h2,
+  .checkout-order h2 {
+    font-size: 21px;
+  }
+}
+
+
+/* PRODUCTOS DEL RESUMEN DE COMPRA */
+
+.checkout-product {
+  display: grid;
+  grid-template-columns: 65px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 0;
+  border-bottom: 1px solid #ffc5df;
+}
+
+.checkout-product-image {
+  width: 65px;
+  height: 65px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #e8f9f8;
+  color: #647b7b;
+  font-size: 10px;
+  text-align: center;
+}
+
+.checkout-product-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.checkout-product-info {
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+}
+
+.checkout-product-info strong {
+  color: #173b3a;
+  font-size: 13px;
+}
+
+.checkout-product-info small {
+  color: #647b7b;
+  font-size: 11px;
+}
+
+.checkout-product > strong {
+  color: #173b3a;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+@media (max-width: 400px) {
+  .checkout-product {
+    grid-template-columns: 52px minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .checkout-product-image {
+    width: 52px;
+    height: 52px;
+  }
+
+  .checkout-product > strong {
+    grid-column: 2;
+  }
+}
