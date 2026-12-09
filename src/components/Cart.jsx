@@ -28,7 +28,7 @@ function Cart({ onBack, onContinue, products = [], initialData }) {
   // El carrito vive en api.carrito; App escucha los cambios y vuelve a pintar.
   const updateQuantity = (product, amount) => {
     const newQuantity = product.quantity + amount
-    if (newQuantity < 1) return
+    if (newQuantity < 1) return deleteFromCart(product) // "−" en 1 quita el producto
     if (amount > 0 && newQuantity > product.maxQuantity) {
       setMessage(
         product.maxQuantity === 1
@@ -151,14 +151,15 @@ function Cart({ onBack, onContinue, products = [], initialData }) {
                     className="cart-remove"
                     onClick={() => deleteFromCart(product)}
                   >
-                    Eliminar
+                    🗑 Eliminar
                   </button>
                 </div>
 
                 <div className="cart-quantity">
                   <button
                     onClick={() => updateQuantity(product, -1)}
-                    aria-label="Disminuir cantidad"
+                    aria-label={product.quantity === 1 ? 'Quitar del carrito' : 'Disminuir cantidad'}
+                    title={product.quantity === 1 ? 'Quitar del carrito' : 'Disminuir cantidad'}
                   >
                     −
                   </button>

@@ -86,12 +86,18 @@
 
 .cart-remove {
   margin-top: 10px;
-  border: none;
-  border-bottom: 1px solid #647b7b;
-  background: transparent;
-  color: #647b7b;
-  font-size: 12px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid #f3b6d1;
+  border-radius: 10px;
+  background: #fff;
+  color: #d12f7a;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
 }
+
+.cart-remove:hover { background: #fff0f6; }
 
 .cart-quantity {
   display: flex;
