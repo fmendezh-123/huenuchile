@@ -80,6 +80,9 @@ async function crearPedido(datos, usuarioId = null) {
   const { cliente, lineas } = validarDatos(datos);
   const { metodoPago, metodoEntrega } = datos;
   await liberarVencidos().catch((e) => console.error("liberarVencidos", e)); // devuelve stock dormido antes de reservar
+  // Si la misma clienta volvió de Webpay sin pagar (botón Atrás, cerró la pestaña) y reintenta,
+  // su intento anterior todavía reserva el stock: se libera para que pueda comprar de nuevo.
+  await liberarIntentosWebpay(cliente.email).catch((e) => console.error("liberarIntentosWebpay", e));
 
   const refPedido = db.collection("pedidos").doc();
   const venceEn = new Date(Date.now() + MINUTOS_PARA_PAGAR[metodoPago] * 60000);
@@ -185,4 +188,18 @@ async function liberarVencidos() {
   return cancelados;
 }
 
-module.exports = { ErrorCliente, crearPedido, validarCupon, cancelarYDevolverStock, liberarVencidos, rutValido, METODOS_ENTREGA };
+/** Cancela los pedidos Webpay pendientes de este correo (intentos abandonados). Webpay no cobra
+ *  un pago que el servidor no confirma, y confirmar-pago no confirma pedidos cancelados. */
+async function liberarIntentosWebpay(email) {
+  if (!email) return [];
+  const s = await db.collection("pedidos").where("estado", "==", "pendiente").get();
+  const cancelados = [];
+  for (const d of s.docs) {
+    const p = d.data();
+    if (p.metodoPago === "webpay" && p.cliente?.email === email &&
+        (await cancelarYDevolverStock(d.id, "la clienta reintentó la compra"))) cancelados.push(d.id);
+  }
+  return cancelados;
+}
+
+module.exports = { ErrorCliente, crearPedido, validarCupon, cancelarYDevolverStock, liberarVencidos, liberarIntentosWebpay, rutValido, METODOS_ENTREGA };

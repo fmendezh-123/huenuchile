@@ -75,7 +75,13 @@
         btn.textContent = p.agotado ? "Agotado" : "Agregar";
         btn.disabled = p.agotado;
         // Si el producto tiene colores, aquí el front debe mostrar un selector; el ejemplo usa el primero con stock.
-        btn.onclick = () => api.carrito.agregar(p, p.controlaStock ? p.colores.find((c) => c.stock > 0).id : null, 1);
+        btn.onclick = () => {
+          const color = p.controlaStock ? p.colores.find((c) => c.stock > 0) : null;
+          if (p.controlaStock && !color) return alert(`"${p.nombre}" se agotó.`);
+          const enCarrito = api.carrito.obtener().find((i) => i.productoId === p.id && i.color === (color?.id ?? null));
+          if (color && enCarrito && enCarrito.cantidad >= color.stock) return alert(`De "${p.nombre}" no quedan más unidades.`);
+          api.carrito.agregar(p, color?.id ?? null, 1);
+        };
         div.append(btn);
         $("productos").append(div);
       }

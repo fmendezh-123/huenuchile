@@ -43,6 +43,12 @@ module.exports = async (req, res) => {
       return volverATienda(res, pedidoId, "anulado");
     }
 
+    // Si el pedido ya no está pendiente (venció, o la clienta reintentó y se liberó el stock),
+    // NO se confirma: Webpay no cobra una transacción sin confirmar.
+    const previo = await db.collection("pedidos").where("referenciaPago", "==", tokenWs).limit(1).get();
+    if (!previo.empty && previo.docs[0].data().estado !== "pendiente")
+      return volverATienda(res, previo.docs[0].id, "anulado");
+
     // Flujo normal: confirmar (commit) con Transbank
     const r = await confirmarTransaccion(tokenWs);
     const pedidoId = r.session_id || r.buy_order;
