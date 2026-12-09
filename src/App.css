@@ -80,6 +80,24 @@
   font-size: 27px;
 }
 
+.header-actions .account-button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.header-actions .account-button span {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.header-actions .account-button:hover {
+  color: var(--turquoise);
+}
+
 .cart-icon {
   position: relative;
   font-size: 23px !important;
@@ -332,6 +350,10 @@
   }
 
   .header-actions a span:not(.cart-icon span) {
+    display: none;
+  }
+
+  .header-actions .account-button span {
     display: none;
   }
 

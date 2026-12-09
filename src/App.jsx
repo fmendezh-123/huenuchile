@@ -3,6 +3,7 @@ import './App.css'
 import Cart from './components/Cart'
 import Checkout from './components/Checkout'
 import OrderConfirmed from './components/OrderConfirmed'
+import Cuenta from './components/Cuenta'
 import * as api from './services/huenu-api'
 
 const INSTAGRAM = 'https://www.instagram.com/huenuchile/'
@@ -95,8 +96,9 @@ function App() {
   const [loadingProducts, setLoadingProducts] = useState(true)
   const [cartItems, setCartItems] = useState(() => api.carrito.obtener())
   const [confirmedOrder, setConfirmedOrder] = useState(null)
-  const [newsletterEmail, setNewsletterEmail] = useState('')
-  const [newsletterMessage, setNewsletterMessage] = useState('')
+  const [usuario, setUsuario] = useState(null)
+  const [perfil, setPerfil] = useState(null)
+  const [showCuenta, setShowCuenta] = useState(false)
 
   useEffect(() => {
     const cargarProductos = async () => {
@@ -147,6 +149,12 @@ function App() {
 
     cargarProductos()
   }, [])
+
+  // Sesión de la clienta (registro opcional): su ficha completa el checkout.
+  useEffect(() => api.alCambiarSesion(async (u) => {
+    setUsuario(u)
+    setPerfil(u ? await api.obtenerMiPerfil().catch(() => null) : null)
+  }), [])
 
   // El carrito vive en api.carrito (navegador): la pantalla siempre lo refleja.
   useEffect(() => api.carrito.alCambiar(setCartItems), [])
@@ -322,20 +330,6 @@ function App() {
     }
   }
 
-  const handleNewsletter = async () => {
-    try {
-      await api.suscribirNewsletter(newsletterEmail.trim())
-      setNewsletterMessage('¡Listo! Te avisaremos de las novedades.')
-      setNewsletterEmail('')
-    } catch (error) {
-      setNewsletterMessage(
-        error.code === 'permission-denied'
-          ? 'Este correo ya está suscrito 💕'
-          : error.message || 'No pudimos suscribirte. Revisa tu correo.'
-      )
-    }
-  }
-
   const nextSlide = () => {
     setActiveSlide((current) => (current + 1) % slides.length)
   }
@@ -358,6 +352,7 @@ function App() {
   if (showCheckout) {
     return (
       <Checkout
+        perfil={perfil}
         products={cartProducts}
         subtotal={checkoutData?.subtotal || 0}
         discount={checkoutData?.discount || 0}
@@ -461,6 +456,9 @@ function App() {
         <div className="header-actions">
           <button type="button" aria-label="Buscar productos" onClick={abrirBuscador}>⌕</button>
           <a href={INSTAGRAM} target="_blank" rel="noreferrer">◎ <span>Síguenos</span></a>
+          <button type="button" className="account-button" onClick={() => setShowCuenta(true)} aria-label="Mi cuenta">
+            ♙ <span>{usuario ? (perfil?.nombre || usuario.displayName || 'Mi cuenta').split(' ')[0] : 'Ingresar'}</span>
+          </button>
           <button
             type="button"
             className="cart-icon"
@@ -1164,55 +1162,14 @@ function App() {
           </div>
         </section>
 
-        {/* NEWSLETTER */}
-        <section className="newsletter-section">
-          <div className="newsletter-content">
-            <div className="newsletter-heading">
-              <span className="eyebrow">NOVEDADES BONITAS</span>
-
-              <h2>Entérate antes que nadie</h2>
-
-              <p>
-                Nuevas colecciones y pequeñas sorpresas, directamente
-                en tu correo.
-              </p>
-            </div>
-
-            <div className="newsletter-form">
-              <label htmlFor="newsletter-email">Correo electrónico</label>
-
-              <div className="newsletter-input-group">
-                <input
-                  id="newsletter-email"
-                  type="email"
-                  placeholder="tu@email.cl"
-                  value={newsletterEmail}
-                  onChange={(event) => {
-                    setNewsletterEmail(event.target.value)
-                    setNewsletterMessage('')
-                  }}
-                  onKeyDown={(event) => event.key === 'Enter' && handleNewsletter()}
-                />
-
-                <button
-                  type="button"
-                  disabled={!newsletterEmail.trim()}
-                  onClick={handleNewsletter}
-                >
-                  Suscribirme <span>→</span>
-                </button>
-              </div>
-
-              <small>
-                {newsletterMessage ||
-                  'Sin spam. Solo cosas lindas. Podrás salir cuando quieras.'}
-              </small>
-            </div>
-          </div>
-        </section>
 
 
       </main>
+
+      {showCuenta && <Cuenta usuario={usuario} perfil={perfil} onClose={() => {
+        setShowCuenta(false)
+        if (api.usuarioActual()) api.obtenerMiPerfil().then(setPerfil).catch(() => {})
+      }} />}
 
       {/* Pie de página */}
       <footer className="main-footer">

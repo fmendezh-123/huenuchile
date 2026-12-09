@@ -3,12 +3,13 @@ import { useState } from 'react'
 import './Checkout.css'
 import * as api from '../services/huenu-api.js'
 
-function Checkout({ products = [], subtotal = 0, discount = 0, total = 0, promotionCode = null, onBack, onConfirm }) {
+function Checkout({ perfil = null, products = [], subtotal = 0, discount = 0, total = 0, promotionCode = null, onBack, onConfirm }) {
+  // Si la clienta tiene cuenta, sus datos vienen listos (los puede cambiar).
   const [customer, setCustomer] = useState({
-    name: '',
-    rut: '',
-    email: '',
-    phone: '',
+    name: perfil?.nombre || '',
+    rut: perfil?.rut || '',
+    email: perfil?.email || '',
+    phone: perfil?.telefono || '',
   })
 
   const [delivery, setDelivery] = useState({
@@ -16,8 +17,8 @@ function Checkout({ products = [], subtotal = 0, discount = 0, total = 0, promot
     address: '',
     number: '',
     depto: '',
-    commune: '',
-    region: 'Región Metropolitana',
+    commune: perfil?.comuna || '',
+    region: perfil?.region || 'Región Metropolitana',
   })
 
   const [paymentMethod, setPaymentMethod] = useState('webpay')
