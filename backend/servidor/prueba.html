@@ -22,6 +22,35 @@
   <h1>Huenu Chile · Compra de prueba</h1>
   <p>1. Agrega un producto. 2. Baja y aprieta <b>Pagar con Webpay</b>. Los datos ya vienen llenos y no se cobra dinero real.</p>
 
+  <h2>Cuenta (opcional)</h2>
+  <p id="sesion">Sin sesión: compras como invitada.</p>
+  <div id="formsCuenta">
+    <details>
+      <summary><b>Crear cuenta</b></summary>
+      <form id="registro">
+        <input name="nombre" placeholder="Nombre y apellido" required>
+        <input name="rut" placeholder="RUT (12.345.678-5)" required>
+        <input name="email" type="email" placeholder="Correo" required>
+        <input name="telefono" placeholder="Teléfono" required>
+        <input name="comuna" placeholder="Comuna" required>
+        <input name="region" placeholder="Región" value="Región Metropolitana" required>
+        <input name="codigoPostal" placeholder="Código postal (opcional)">
+        <input name="password" type="password" placeholder="Contraseña (mínimo 6)" minlength="6" required>
+        <button>Crear cuenta</button>
+      </form>
+    </details>
+    <details>
+      <summary><b>Iniciar sesión</b></summary>
+      <form id="login">
+        <input name="email" type="email" placeholder="Correo" required>
+        <input name="password" type="password" placeholder="Contraseña" required>
+        <button>Entrar</button> <button type="button" id="olvide">Olvidé mi contraseña</button>
+      </form>
+    </details>
+  </div>
+  <button type="button" id="salir" hidden>Cerrar sesión</button>
+  <p id="msgCuenta"></p>
+
   <label>Categoría: <select id="categoria"><option value="">Todas</option></select></label>
   <div id="productos" class="grid"></div>
 
@@ -145,6 +174,48 @@
       }
       $("comprar").disabled = !casilla.checked;
     };
+
+    // Cuenta: registro opcional. Con sesión, el pedido queda asociado a la clienta (usuarioId)
+    // y sus datos llenan el formulario de compra.
+    const msgCuenta = (t) => ($("msgCuenta").textContent = t);
+    $("registro").onsubmit = async (e) => {
+      e.preventDefault();
+      try { await api.registrar(Object.fromEntries(new FormData(e.target))); msgCuenta("✓ Cuenta creada."); e.target.reset(); }
+      catch (err) { msgCuenta(api.mensajeCuenta(err)); }
+    };
+    $("login").onsubmit = async (e) => {
+      e.preventDefault();
+      const f = Object.fromEntries(new FormData(e.target));
+      try { await api.iniciarSesion(f.email, f.password); msgCuenta(""); e.target.reset(); }
+      catch (err) { msgCuenta(api.mensajeCuenta(err)); }
+    };
+    $("olvide").onclick = async () => {
+      const email = $("login").elements.email.value.trim();
+      if (!email) return msgCuenta("Escribe tu correo arriba.");
+      try { await api.recuperarContrasena(email); msgCuenta("Te enviamos un correo para cambiar la contraseña."); }
+      catch (err) { msgCuenta(api.mensajeCuenta(err)); }
+    };
+    $("salir").onclick = () => api.cerrarSesion();
+    api.alCambiarSesion(async (u) => {
+      $("salir").hidden = !u;
+      $("formsCuenta").hidden = !!u;
+      if (!u) return ($("sesion").textContent = "Sin sesión: compras como invitada.");
+      // Al registrarse, la ficha se guarda un instante después de crear la cuenta: se reintenta.
+      let perfil = null;
+      for (let i = 0; i < 5 && !perfil; i++) {
+        perfil = await api.obtenerMiPerfil().catch(() => null);
+        if (!perfil) await new Promise((r) => setTimeout(r, 400));
+      }
+      $("sesion").textContent = `Sesión iniciada: ${perfil?.nombre || u.email} (${u.email})`;
+      if (!perfil) return;
+      const f = $("checkout").elements;
+      f.nombre.value = perfil.nombre || f.nombre.value;
+      f.rut.value = perfil.rut || f.rut.value;
+      f.email.value = perfil.email || u.email;
+      f.telefono.value = perfil.telefono || f.telefono.value;
+      if (perfil.comuna) f.comuna.value = perfil.comuna;
+      if (perfil.region) f.region.value = perfil.region;
+    });
 
     api.carrito.vaciar(); // cada prueba parte con el carrito limpio
     mostrarProductos("");
