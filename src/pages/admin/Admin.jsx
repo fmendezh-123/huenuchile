@@ -229,6 +229,7 @@ function AdminPanel({ usuario }) {
   const [pedidos, setPedidos] = useState([])
   const [categorias, setCategorias] = useState([])
   const [cupones, setCupones] = useState([])
+  const [registradas, setRegistradas] = useState([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [aviso, setAviso] = useState('')
@@ -256,6 +257,8 @@ function AdminPanel({ usuario }) {
       setPedidos(peds)
       setCategorias(cats)
       setCupones(cups.sort((a, b) => a.codigo.localeCompare(b.codigo)))
+      // Cuentas de clientas (si falla, el resto del panel igual funciona)
+      setRegistradas(await api.adminListarClientasRegistradas().catch(() => []))
     } catch (e) {
       console.error('Error cargando el panel:', e)
       setError(mensajeError(e))
@@ -376,7 +379,7 @@ function AdminPanel({ usuario }) {
                   avisar={avisar}
                 />
               )}
-              {activeSection === 'Clientes' && <Clientes pedidos={pedidos} />}
+              {activeSection === 'Clientes' && <Clientes pedidos={pedidos} registradas={registradas} />}
               {activeSection === 'Productos' && (
                 <Productos
                   productos={productos}
@@ -800,11 +803,20 @@ function DetallePedido({ pedido, cerrar, recargar, avisar }) {
 // ---------------------------------------------------------------------
 // Clientes (se arman con los pedidos)
 // ---------------------------------------------------------------------
-function Clientes({ pedidos }) {
+function Clientes({ pedidos, registradas = [] }) {
   const [busqueda, setBusqueda] = useState('')
 
   const clientas = useMemo(() => {
     const mapa = new Map()
+    // Primero las que crearon cuenta (aunque todavía no compren)
+    for (const u of registradas) {
+      const email = (u.email || '').toLowerCase()
+      if (!email) continue
+      mapa.set(email, {
+        email, nombre: u.nombre || email, telefono: u.telefono || '', comuna: u.comuna || '',
+        rut: u.rut || '', region: u.region || '', cuenta: true, pedidos: 0, total: 0, ultima: null,
+      })
+    }
     for (const p of pedidos) {
       const email = (p.cliente?.email || '').toLowerCase()
       if (!email) continue
@@ -817,14 +829,14 @@ function Clientes({ pedidos }) {
       const f = aFecha(p.creadoEn)
       if (f && (!c.ultima || f > c.ultima)) {
         c.ultima = f
-        c.nombre = p.cliente.nombre || c.nombre
+        if (!c.cuenta) c.nombre = p.cliente.nombre || c.nombre
         c.telefono = p.cliente.telefono || c.telefono
         c.comuna = p.cliente.direccion?.comuna || c.comuna
       }
       mapa.set(email, c)
     }
     return [...mapa.values()].sort((a, b) => (b.ultima || 0) - (a.ultima || 0))
-  }, [pedidos])
+  }, [pedidos, registradas])
 
   const lista = clientas.filter((c) =>
     `${c.nombre} ${c.email} ${c.comuna}`.toLowerCase().includes(busqueda.toLowerCase().trim())
@@ -834,8 +846,9 @@ function Clientes({ pedidos }) {
   const promedio = conCompras.length ? conCompras.reduce((s, c) => s + c.total, 0) / conCompras.length : 0
 
   const exportar = () => {
-    const filas = [['Nombre', 'Correo', 'Teléfono', 'Comuna', 'Pedidos', 'Total comprado', 'Última compra']]
-    lista.forEach((c) => filas.push([c.nombre, c.email, c.telefono, c.comuna, c.pedidos, c.total, fechaDia(c.ultima)]))
+    const filas = [['Nombre', 'Correo', 'Teléfono', 'RUT', 'Comuna', 'Región', 'Con cuenta', 'Pedidos', 'Total comprado', 'Última compra']]
+    lista.forEach((c) => filas.push([c.nombre, c.email, c.telefono, c.rut || '', c.comuna, c.region || '',
+      c.cuenta ? 'Sí' : 'No', c.pedidos, c.total, c.ultima ? fechaDia(c.ultima) : '']))
     const csv = filas.map((f) => f.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\n')
     const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }))
     const a = document.createElement('a')
@@ -861,6 +874,7 @@ function Clientes({ pedidos }) {
 
       <div className="admin-client-stats">
         <article><strong>{clientas.length}</strong><span>Clientas</span></article>
+        <article><strong>{clientas.filter((c) => c.cuenta).length}</strong><span>Con cuenta</span></article>
         <article><strong>{frecuentes}</strong><span>Con 2 o más pedidos</span></article>
         <article><strong>{pesos(promedio)}</strong><span>Compra promedio</span></article>
       </div>
@@ -887,14 +901,15 @@ function Clientes({ pedidos }) {
             <span>{c.comuna || 'Retiro'}</span>
             <strong>{c.pedidos}</strong>
             <strong>{pesos(c.total)}</strong>
-            <span>{fechaDia(c.ultima)}</span>
+            <span>{c.ultima ? fechaDia(c.ultima) : 'Sin compras'}</span>
             <span>
               <small className="admin-client-status">{c.pedidos >= 2 ? 'Frecuente' : 'Nueva'}</small>
+              {c.cuenta && <small className="admin-client-status"> · Con cuenta</small>}
             </span>
           </div>
         ))}
 
-        {lista.length === 0 && <p className="admin-empty">Todavía no hay clientas con pedidos.</p>}
+        {lista.length === 0 && <p className="admin-empty">Todavía no hay clientas con pedidos ni cuentas.</p>}
       </div>
     </div>
   )

@@ -431,6 +431,12 @@ export async function adminBorrarProducto(productoId) {
   await deleteDoc(doc(db, "productos", productoId));
 }
 
+/** Clientas que crearon cuenta en la tienda (rol "cliente"). */
+export async function adminListarClientasRegistradas() {
+  const s = await getDocs(query(collection(db, "usuarios"), where("rol", "==", "cliente")));
+  return s.docs.map(conId);
+}
+
 /** Todas las categorías, también las ocultas (para el panel). */
 export async function adminListarCategorias() {
   return (await getDocs(collection(db, "categorias"))).docs.map(conId).sort((a, b) => a.orden - b.orden);
