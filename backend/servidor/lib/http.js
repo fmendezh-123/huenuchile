@@ -29,4 +29,15 @@ async function usuarioDe(req) {
   try { return (await admin.auth().verifyIdToken(h.slice(7))).uid; } catch { return null; }
 }
 
-module.exports = { cors, cuerpo, usuarioDe };
+// Tiendas a las que Webpay puede devolver a la clienta (tienen pago-resultado.html).
+const TIENDAS = ["https://huenuchile.cl", "https://www.huenuchile.cl", "https://huenuchile.vercel.app"];
+
+/** Origen de la tienda que hizo la compra, si es una tienda conocida (o localhost); si no, null. */
+function tiendaDe(req) {
+  const origen = String(req.headers.origin || "").replace(/\/+$/, "");
+  if (TIENDAS.includes(origen) || PERMITIDOS.includes(origen)) return origen;
+  if (/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origen)) return origen;
+  return null;
+}
+
+module.exports = { cors, cuerpo, usuarioDe, tiendaDe };

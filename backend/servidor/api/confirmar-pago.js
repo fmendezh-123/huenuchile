@@ -17,10 +17,13 @@ function leerParametros(req) {
 async function volverATienda(res, pedidoId, estado) {
   // Se muestra el número corto (1001…); si no se puede leer, el id largo.
   let visible = pedidoId || "";
+  let tienda = URL_TIENDA;
   try {
-    if (pedidoId) visible = (await db.doc(`pedidos/${pedidoId}`).get()).data()?.numero || pedidoId;
+    const d = pedidoId ? (await db.doc(`pedidos/${pedidoId}`).get()).data() : null;
+    visible = d?.numero || pedidoId;
+    if (d?.urlTienda) tienda = d.urlTienda; // vuelve a la tienda donde se compró
   } catch (e) { console.error(e); }
-  const destino = `${URL_TIENDA}/pago-resultado.html?pedido=${encodeURIComponent(visible)}&estado=${estado}`;
+  const destino = `${tienda}/pago-resultado.html?pedido=${encodeURIComponent(visible)}&estado=${estado}`;
   res.statusCode = 303;
   res.setHeader("Location", destino);
   res.end();

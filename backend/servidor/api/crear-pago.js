@@ -3,7 +3,7 @@
 // La página luego envía al cliente a Webpay con un formulario POST (token_ws).
 const { admin, db } = require("../lib/firebase");
 const { crearTransaccion, ambiente } = require("../lib/transbank");
-const { cors } = require("../lib/http");
+const { cors, tiendaDe } = require("../lib/http");
 
 module.exports = async (req, res) => {
   if (cors(req, res)) return;
@@ -35,7 +35,8 @@ module.exports = async (req, res) => {
       sesion: pedidoId, monto: pedido.total,
       urlRetorno: `${base}/api/confirmar-pago`,
     });
-    await ref.update({ referenciaPago: token, actualizadoEn: admin.firestore.FieldValue.serverTimestamp() });
+    // Webpay devuelve a la clienta a la misma tienda donde compró (huenuchile.cl o huenuchile.vercel.app).
+    await ref.update({ referenciaPago: token, urlTienda: tiendaDe(req), actualizadoEn: admin.firestore.FieldValue.serverTimestamp() });
     return res.status(200).json({ url, token });
   } catch (e) {
     console.error(e);
