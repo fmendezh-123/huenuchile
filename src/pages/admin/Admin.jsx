@@ -982,6 +982,42 @@ function Productos({ productos, categorias, nombreCategoria, recargar, avisar })
     }
   }
 
+  const nuevaCategoria = async () => {
+    const nombre = (window.prompt('Nombre de la nueva categoría (ej. Pulseras):') || '').trim()
+    if (!nombre) return
+    const id = crearId(nombre)
+    if (!id) return alert('El nombre necesita letras o números.')
+    if (categorias.some((c) => c.id === id)) {
+      setForm((f) => ({ ...f, categoriaId: id }))
+      return alert(`La categoría "${nombre}" ya existe: quedó elegida.`)
+    }
+    try {
+      await api.adminGuardarCategoria(id, { nombre, activa: true })
+      avisar(`Categoría "${nombre}" creada. Ya aparece en la tienda.`)
+      await recargar()
+      setForm((f) => ({ ...f, categoriaId: id }))
+    } catch (err) {
+      alert(mensajeError(err))
+    }
+  }
+
+  const eliminar = async (p) => {
+    const ok = window.confirm(
+      `¿Eliminar "${p.nombre}" para siempre?\n\n` +
+      'Si solo quieres que no se vea en la tienda, usa "Ocultar" (se puede volver a mostrar).\n' +
+      'Los pedidos antiguos con este producto no se pierden.'
+    )
+    if (!ok) return
+    try {
+      await api.adminBorrarProducto(p.id)
+      avisar(`"${p.nombre}" fue eliminado.`)
+      if (editandoId === p.id) cerrar()
+      await recargar()
+    } catch (err) {
+      alert(mensajeError(err))
+    }
+  }
+
   const alternarVisible = async (p) => {
     try {
       await api.adminGuardarProducto(p.id, { activo: !p.activo })
@@ -1028,6 +1064,7 @@ function Productos({ productos, categorias, nombreCategoria, recargar, avisar })
                 <option value={form.categoriaId}>{form.categoriaId} (categoría oculta)</option>
               )}
             </select>
+            <button type="button" className="admin-secondary" onClick={nuevaCategoria}>+ Nueva categoría</button>
           </div>
 
           <div className="admin-product-field">
@@ -1091,6 +1128,7 @@ function Productos({ productos, categorias, nombreCategoria, recargar, avisar })
               onChange={(e) => setBusqueda(e.target.value)}
             />
             <button className="admin-new-client" onClick={() => abrir(null)}>+ Nuevo producto</button>
+            <button className="admin-new-client" onClick={nuevaCategoria}>+ Nueva categoría</button>
           </div>
 
           <div className="admin-products-list">
@@ -1119,6 +1157,7 @@ function Productos({ productos, categorias, nombreCategoria, recargar, avisar })
                 <button type="button" onClick={() => alternarVisible(p)}>
                   {p.activo ? 'Ocultar' : 'Mostrar'}
                 </button>
+                <button type="button" className="admin-danger" onClick={() => eliminar(p)}>Eliminar</button>
               </div>
             ))}
           </div>

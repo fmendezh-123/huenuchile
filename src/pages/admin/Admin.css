@@ -1769,7 +1769,12 @@
 }
 
 .admin-products-list .admin-product-row {
-  grid-template-columns: 55px 1.6fr 1fr auto auto;
+  grid-template-columns: 55px 1.6fr 1fr auto auto auto;
+}
+
+.admin-product-row .admin-danger {
+  color: #b3261e;
+  border-color: #e8b4b0;
 }
 
 .admin-product-row.is-hidden { opacity: 0.55; }

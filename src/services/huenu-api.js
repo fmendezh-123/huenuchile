@@ -121,15 +121,33 @@ function normalizar(s) {
 // 2. CUENTAS (registro opcional: también se puede comprar sin cuenta)
 // ---------------------------------------------------------------------
 
-/** Crea la cuenta y su ficha en `usuarios` (rol "cliente"). */
-export async function registrar({ nombre, email, password }) {
+/** Crea la cuenta y su ficha en `usuarios` (rol "cliente").
+ *  Datos: nombre (nombre y apellido), email, password, rut, telefono, comuna, region, codigoPostal (opcional). */
+export async function registrar({ nombre, email, password, rut = "", telefono = "", comuna = "", region = "", codigoPostal = "" }) {
+  nombre = String(nombre || "").trim();
+  email = String(email || "").trim().toLowerCase();
+  if (!nombre) throw new Error("Escribe tu nombre y apellido.");
+  if (rut && !rutValido(rut)) throw new Error("El RUT no es válido.");
   const cred = await createUserWithEmailAndPassword(auth, email, password);
   await updateProfile(cred.user, { displayName: nombre });
   await setDoc(doc(db, "usuarios", cred.user.uid), {
-    nombre, email, rol: "cliente", rut: "", telefono: "",
+    nombre, email, rol: "cliente", rut: String(rut).trim(), telefono: String(telefono).trim(),
+    comuna: String(comuna).trim(), region: String(region).trim(), codigoPostal: String(codigoPostal).trim(),
     direcciones: [], favoritos: [], creadoEn: serverTimestamp(),
   });
   return cred.user;
+}
+
+/** Explica en español los errores de Firebase Auth más comunes. */
+export function mensajeCuenta(error) {
+  const c = error?.code || "";
+  if (c.includes("email-already-in-use")) return "Ese correo ya tiene una cuenta. Inicia sesión.";
+  if (c.includes("invalid-email")) return "El correo no es válido.";
+  if (c.includes("weak-password")) return "La contraseña debe tener al menos 6 caracteres.";
+  if (c.includes("invalid-credential") || c.includes("wrong-password") || c.includes("user-not-found"))
+    return "Correo o contraseña incorrectos.";
+  if (c.includes("too-many-requests")) return "Demasiados intentos. Espera un rato y vuelve a probar.";
+  return error?.message || "No se pudo completar. Intenta de nuevo.";
 }
 
 export const iniciarSesion = (email, password) =>
@@ -406,6 +424,27 @@ export async function adminLiberarVencidos() {
 /** Crea o edita un producto. `datos` = cualquier campo del modelo (nombre, precio, activo, nuevo...). */
 export async function adminGuardarProducto(productoId, datos) {
   await setDoc(doc(db, "productos", productoId), datos, { merge: true });
+}
+
+/** Borra un producto para siempre (los pedidos antiguos guardan su nombre y precio, no se pierden). */
+export async function adminBorrarProducto(productoId) {
+  await deleteDoc(doc(db, "productos", productoId));
+}
+
+/** Todas las categorías, también las ocultas (para el panel). */
+export async function adminListarCategorias() {
+  return (await getDocs(collection(db, "categorias"))).docs.map(conId).sort((a, b) => a.orden - b.orden);
+}
+
+/** Crea o edita una categoría: { nombre, activa }. Una nueva queda al final del menú. */
+export async function adminGuardarCategoria(categoriaId, { nombre, activa = true, orden }) {
+  nombre = String(nombre || "").trim();
+  if (!nombre) throw new Error("La categoría necesita un nombre.");
+  if (orden === undefined) {
+    const todas = await adminListarCategorias();
+    orden = todas.reduce((m, c) => Math.max(m, Number(c.orden) || 0), 0) + 1;
+  }
+  await setDoc(doc(db, "categorias", categoriaId), { nombre, activa: !!activa, orden }, { merge: true });
 }
 
 /** Fija el stock de un color (lo crea si no existe). */
