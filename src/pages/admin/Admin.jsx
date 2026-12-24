@@ -281,6 +281,7 @@ function AdminPanel({ usuario }) {
     { name: 'Clientes', icon: '♙' },
     { name: 'Productos', icon: '⬡' },
     { name: 'Promociones', icon: '%' },
+    { name: 'Configuración', icon: '⚙' },
   ]
 
   const titulos = {
@@ -289,6 +290,7 @@ function AdminPanel({ usuario }) {
     Clientes: 'Registro de clientes',
     Productos: 'Gestión de productos',
     Promociones: 'Cupones de descuento',
+    Configuración: 'Configuración de la tienda',
   }
 
   const hoy = new Date().toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -392,6 +394,7 @@ function AdminPanel({ usuario }) {
               {activeSection === 'Promociones' && (
                 <Promociones cupones={cupones} recargar={cargar} avisar={avisar} />
               )}
+              {activeSection === 'Configuración' && <AjustesTienda avisar={avisar} />}
             </>
           )}
 
@@ -1415,6 +1418,133 @@ function Promociones({ cupones, recargar, avisar }) {
         })}
 
         {cupones.length === 0 && <p className="promotion-empty">Todavía no hay cupones.</p>}
+      </div>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------------
+// Ajustes de la tienda — interruptor "Ya volvemos" (modo mantenimiento)
+// ---------------------------------------------------------------------
+const MENSAJE_MANTENIMIENTO_POR_DEFECTO =
+  'Estamos tomándonos un descanso. ¡Volvemos muy pronto con más diseños hechos a mano!'
+
+function AjustesTienda({ avisar }) {
+  const [cargando, setCargando] = useState(true)
+  const [guardando, setGuardando] = useState(false)
+  const [mantenimiento, setMantenimiento] = useState(false)
+  const [mensaje, setMensaje] = useState(MENSAJE_MANTENIMIENTO_POR_DEFECTO)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let vivo = true
+    api.obtenerConfiguracion()
+      .then((c) => {
+        if (!vivo) return
+        setMantenimiento(!!c.mantenimiento)
+        if (c.mensajeMantenimiento) setMensaje(c.mensajeMantenimiento)
+      })
+      .catch(() => vivo && setError('No se pudo leer el estado actual de la tienda.'))
+      .finally(() => vivo && setCargando(false))
+    return () => { vivo = false }
+  }, [])
+
+  const guardar = async (nuevoEstado, nuevoMensaje) => {
+    setGuardando(true)
+    setError('')
+    try {
+      await api.adminGuardarConfiguracion({
+        mantenimiento: nuevoEstado,
+        mensajeMantenimiento: (nuevoMensaje ?? mensaje).trim() || MENSAJE_MANTENIMIENTO_POR_DEFECTO,
+      })
+      setMantenimiento(nuevoEstado)
+      avisar(nuevoEstado ? 'La tienda quedó en «Ya volvemos».' : 'La tienda está abierta de nuevo.')
+    } catch (e) {
+      console.error('Error guardando ajustes:', e)
+      setError(mensajeError(e))
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  if (cargando) return <p className="admin-loading">Cargando ajustes…</p>
+
+  return (
+    <div className="admin-ajustes" style={{ maxWidth: 620 }}>
+      {error && <div className="admin-error-box" role="alert">{error}</div>}
+
+      <div
+        style={{
+          background: '#fff', border: '1px solid #e3edec', borderRadius: 14,
+          padding: '22px 24px', boxShadow: '0 1px 3px rgba(0,0,0,.04)',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 16, justifyContent: 'space-between' }}>
+          <div>
+            <h2 style={{ margin: '0 0 4px', font: '700 19px/1.2 Georgia, serif', color: '#0b8f8a' }}>
+              Modo «Ya volvemos»
+            </h2>
+            <p style={{ margin: 0, color: '#58777a', fontSize: 14.5, maxWidth: 420 }}>
+              Al encenderlo, la tienda muestra un cartel de «Ya volvemos» a los visitantes.
+              Este panel (<strong>/admin</strong>) sigue funcionando para que puedas apagarlo cuando quieras.
+            </p>
+          </div>
+
+          {/* Interruptor */}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={mantenimiento}
+            disabled={guardando}
+            onClick={() => guardar(!mantenimiento)}
+            title={mantenimiento ? 'Apagar: abrir la tienda' : 'Encender: cerrar la tienda'}
+            style={{
+              flex: 'none', width: 60, height: 34, borderRadius: 999, border: 'none',
+              cursor: guardando ? 'wait' : 'pointer', position: 'relative',
+              background: mantenimiento ? '#d92c7c' : '#c7d4d4', transition: 'background .2s',
+              opacity: guardando ? 0.6 : 1,
+            }}
+          >
+            <span
+              style={{
+                position: 'absolute', top: 3, left: mantenimiento ? 29 : 3,
+                width: 28, height: 28, borderRadius: '50%', background: '#fff',
+                transition: 'left .2s', boxShadow: '0 1px 2px rgba(0,0,0,.25)',
+              }}
+            />
+          </button>
+        </div>
+
+        <p style={{ margin: '14px 0 0', fontWeight: 700, color: mantenimiento ? '#d92c7c' : '#0b8f8a' }}>
+          {mantenimiento ? '● La tienda está CERRADA (mostrando «Ya volvemos»)' : '● La tienda está ABIERTA'}
+        </p>
+
+        <hr style={{ border: 0, borderTop: '1px solid #eef3f3', margin: '20px 0' }} />
+
+        <label style={{ display: 'block', fontWeight: 600, marginBottom: 6, color: '#24464a' }}>
+          Mensaje que verán los visitantes
+        </label>
+        <textarea
+          value={mensaje}
+          onChange={(e) => setMensaje(e.target.value)}
+          rows={3}
+          style={{
+            width: '100%', padding: '10px 12px', borderRadius: 10, border: '1px solid #cfe0df',
+            font: '15px/1.4 inherit', color: '#24464a', resize: 'vertical',
+          }}
+        />
+        <button
+          type="button"
+          onClick={() => guardar(mantenimiento, mensaje)}
+          disabled={guardando}
+          style={{
+            marginTop: 12, padding: '9px 18px', borderRadius: 10, border: 'none',
+            background: '#0b8f8a', color: '#fff', fontWeight: 600, cursor: 'pointer',
+            opacity: guardando ? 0.6 : 1,
+          }}
+        >
+          {guardando ? 'Guardando…' : 'Guardar mensaje'}
+        </button>
       </div>
     </div>
   )

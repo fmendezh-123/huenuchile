@@ -99,6 +99,18 @@ function App() {
   const [usuario, setUsuario] = useState(null)
   const [perfil, setPerfil] = useState(null)
   const [showCuenta, setShowCuenta] = useState(false)
+  // Modo "Ya volvemos": null = aún cargando, true/false = estado real.
+  const [mantenimiento, setMantenimiento] = useState(null)
+  const [mensajeMantenimiento, setMensajeMantenimiento] = useState('')
+
+  useEffect(() => {
+    api.obtenerConfiguracion()
+      .then((c) => {
+        setMantenimiento(!!c.mantenimiento)
+        setMensajeMantenimiento(c.mensajeMantenimiento || '')
+      })
+      .catch(() => setMantenimiento(false))
+  }, [])
 
   useEffect(() => {
     const cargarProductos = async () => {
@@ -337,6 +349,39 @@ function App() {
   const previousSlide = () => {
     setActiveSlide((current) => (current - 1 + slides.length) % slides.length)
   }
+  // Modo "Ya volvemos": se enciende/apaga desde el panel (/admin → Configuración).
+  // Mientras se lee el estado no mostramos la tienda, para no "parpadear" si está cerrada.
+  if (mantenimiento === null) {
+    return <div style={{ minHeight: '100vh', background: '#f3f8f7' }} />
+  }
+  if (mantenimiento) {
+    return (
+      <div style={{
+        minHeight: '100vh', display: 'flex', flexDirection: 'column',
+        alignItems: 'center', justifyContent: 'center', textAlign: 'center',
+        padding: '32px 24px', background: 'linear-gradient(160deg,#eaf6f5 0%,#fdeef5 100%)',
+        color: '#24464a', fontFamily: '-apple-system,"Avenir Next",Helvetica,sans-serif',
+      }}>
+        <img src="/logos/Búho Huenu Turquesa.png" alt="Huenu Chile"
+          style={{ width: 120, height: 'auto', marginBottom: 24 }} />
+        <h1 style={{ font: '700 34px/1.15 Georgia,serif', color: '#0b8f8a', margin: '0 0 14px' }}>
+          Ya volvemos
+        </h1>
+        <p style={{ fontSize: 18, maxWidth: 440, margin: '0 0 28px', lineHeight: 1.5 }}>
+          {mensajeMantenimiento ||
+            'Estamos tomándonos un descanso. ¡Volvemos muy pronto con más diseños hechos a mano!'}
+        </p>
+        <a href={INSTAGRAM} target="_blank" rel="noopener noreferrer"
+          style={{
+            display: 'inline-block', padding: '11px 22px', borderRadius: 999,
+            background: '#d92c7c', color: '#fff', textDecoration: 'none', fontWeight: 600,
+          }}>
+          Síguenos en Instagram @huenuchile
+        </a>
+      </div>
+    )
+  }
+
   if (confirmedOrder) {
     return (
       <OrderConfirmed
