@@ -485,7 +485,7 @@ function App() {
       <header className="main-header">
         <a href="#inicio" className="brand">
           <img
-            src="/logos/Búho Huenu Turquesa.png"
+            src="/logos/huenu-logo.png"
             alt="Logo HuenuChile"
           />
           <span>huenu<span>chile</span></span>
@@ -523,7 +523,7 @@ function App() {
           <div className="carousel-content">
             <img
               className="carousel-owl"
-              src="/logos/Búho Huenu Turquesa.png"
+              src="/logos/huenu-logo.png"
               alt="Búho HuenuChile"
             />
 
@@ -1081,7 +1081,7 @@ function App() {
           <div className="purpose-intro">
             <img
               className="purpose-logo"
-              src="/logos/Búho Huenu Turquesa.png"
+              src="/logos/huenu-logo.png"
               alt="Búho HuenuChile"
             />
 
@@ -1221,7 +1221,7 @@ function App() {
       <footer className="main-footer">
         <div className="footer-brand">
           <img
-            src="/logos/Búho Huenu Turquesa.png"
+            src="/logos/huenu-logo.png"
             alt="HuenuChile"
           />
           <p>Accesorios y cosas lindas hechas a mano en Chile.</p>

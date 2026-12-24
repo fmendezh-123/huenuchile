@@ -287,7 +287,7 @@ function Cart({ onBack, onContinue, products = [], initialData }) {
       <footer className="main-footer">
         <div className="footer-brand">
           <img
-            src="/logos/Búho Huenu Turquesa.png"
+            src="/logos/huenu-logo.png"
             alt="HuenuChile"
           />
           <p>Accesorios y cosas lindas hechas a mano en Chile.</p>

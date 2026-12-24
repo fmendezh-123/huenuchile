@@ -116,7 +116,7 @@ function Admin() {
     return (
       <div className="admin-login-page">
         <div className="admin-login-card">
-          <img src="/logos/Búho Huenu Turquesa.png" alt="HuenuChile" />
+          <img src="/logos/huenu-logo.png" alt="HuenuChile" />
           <h1>Sin permisos</h1>
           <p>
             La cuenta <strong>{sesion.usuario.email}</strong> no es administradora de la
@@ -175,7 +175,7 @@ function AdminLogin() {
   return (
     <div className="admin-login-page">
       <form className="admin-login-card" onSubmit={entrar}>
-        <img src="/logos/Búho Huenu Turquesa.png" alt="HuenuChile" />
+        <img src="/logos/huenu-logo.png" alt="HuenuChile" />
         <span className="admin-eyebrow">PANEL DE GESTIÓN</span>
         <h1>Hola de nuevo</h1>
         <p>Entra con la cuenta de administración de HuenuChile.</p>
@@ -299,7 +299,7 @@ function AdminPanel({ usuario }) {
     <div className="admin-layout">
       <aside className="admin-sidebar">
         <div className="admin-brand">
-          <img src="/logos/Búho Huenu Turquesa.png" alt="HuenuChile" />
+          <img src="/logos/huenu-logo.png" alt="HuenuChile" />
           <span>huenuchile</span>
         </div>
 

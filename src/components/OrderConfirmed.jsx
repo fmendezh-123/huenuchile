@@ -84,7 +84,7 @@ function OrderConfirmed({ order, onBack }) {
       </div>
 
       <footer className="checkout-footer">
-        <img src="/logos/Búho Huenu Turquesa.png" alt="HuenuChile" />
+        <img src="/logos/huenu-logo.png" alt="HuenuChile" />
         <p>Hecho con cariño en Chile.</p>
       </footer>
     </main>
