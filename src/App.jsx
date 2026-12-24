@@ -362,8 +362,9 @@ function App() {
         padding: '32px 24px', background: 'linear-gradient(160deg,#eaf6f5 0%,#fdeef5 100%)',
         color: '#24464a', fontFamily: '-apple-system,"Avenir Next",Helvetica,sans-serif',
       }}>
-        <img src="/logos/Búho Huenu Turquesa.png" alt="Huenu Chile"
-          style={{ width: 120, height: 'auto', marginBottom: 24 }} />
+        <div style={{ fontWeight: 800, fontSize: 30, letterSpacing: '.5px', marginBottom: 22 }}>
+          <span style={{ color: '#0b8f8a' }}>huenu</span><span style={{ color: '#d92c7c' }}>chile</span>
+        </div>
         <h1 style={{ font: '700 34px/1.15 Georgia,serif', color: '#0b8f8a', margin: '0 0 14px' }}>
           Ya volvemos
         </h1>
